@@ -136,7 +136,7 @@ unverified false positives. A `FINAL REPORT` arriving from an earlier round's re
 current round; note it in the final summary instead. Collect the reviewer's structured result from that one
 message. If the reviewer's completion notification arrives and it has sent no `FINAL REPORT`, re-spawn one
 fresh reviewer for the same round (do not increment N); if that one also fails, stop the loop (**reviewer failure**): go to Phase 5 over the previous
-completed round's trivial issues (if any), taken in full from its `FINAL REPORT` (`deferred` holds only
+completed round's trivial issues (if any, and its set-aside items as Phase 5's record-only list), taken in full from its `FINAL REPORT` (`deferred` holds only
 summaries), then Phase 6 — which still surfaces that round's
 set-aside `needs user decision` questions and `requires user judgment` fixes, since they were never fixed. In round 1, say plainly that no review
 completed; otherwise, say plainly that the last fix round went unreviewed.
@@ -145,7 +145,7 @@ completed; otherwise, say plainly that the last fix round went unreviewed.
 
 Partition the confirmed issues into `substantive` and `trivial`. Set aside two kinds of item —
 each is surfaced in the final summary, never fixed by this skill, never counted as
-substantive, and recorded in the plan's `## Open Questions` by the Phase 5 finalize pass:
+substantive. The last completed round's are recorded in the plan's `## Open Questions` by the Phase 5 finalize pass:
 
 - `needs user decision` open questions.
 - Confirmed issues whose `fix` carries the `requires user judgment:` prefix (`design-review`
@@ -280,7 +280,7 @@ for each) and the record-only list (summary, section, why, plus the proposed fix
 > can't settle it. Phrase a `requires user judgment` item as the choice to make: whether to apply
 > the proposed fix. If an existing entry already asks the same thing, leave it as it is rather
 > than adding a duplicate. If the item came from an inline `TBD`/`TODO` marker, keep the marker
-> and point it at the new entry.
+> and point it at the new entry. Skip any record-only item the current plan no longer raises.
 >
 > When done, return a one-line description of each edit you made and the section you touched,
 > plus anything you deliberately left unfixed and why.
@@ -315,7 +315,7 @@ When the loop and the finalize pass are done, output a concise report:
   List each with its section and suggested fix: they are real findings the loop deliberately did
   not apply because the fix would invent design surface the user should choose.
 - **Open questions left for the user**: any open questions the reviewer returned in the
-  `needs user decision` category (recorded in `## Open Questions` by Phase 5). Call these out explicitly rather
+  `needs user decision` category (the last completed round's are recorded in `## Open Questions` by Phase 5). Call these out explicitly rather
   than burying them among the rest — they are the one thing this skill deliberately does not
   resolve, in the loop or in the finalize pass.
 - **Commits** — the per-round fix commits and the finalize commit (short SHA + subject line), so
