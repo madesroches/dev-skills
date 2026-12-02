@@ -163,8 +163,9 @@ fold the concrete answer into the relevant plan section and remove the item from
 `## Open Questions`. An open question that the code answers is a real, fixable gap — surface it so
 it gets closed, not left lingering. For a question that genuinely **needs a user decision**, report
 it in its own category labeled `needs user decision` (with `section` and why the codebase can't
-settle it) — it carries no severity, is never a fixable issue, and stays in `## Open Questions`
-for the user.
+settle it) — it carries no severity, is never a fixable issue, and belongs in `## Open Questions`
+for the user, whether or not it was raised there (it may come from an inline `TBD` or an
+under-specified section).
 
 A confirmed issue whose only fix **introduces new design surface** — a new name, sentinel,
 mechanism, or convention the plan does not already contain, as opposed to correcting the plan to
@@ -189,4 +190,6 @@ report is on screen, and never bury the issue list inside the question itself.
 
 If yes, apply fixes directly in the plan file for all confirmed issues except those whose fix is
 prefixed `requires user judgment:` — ask about each of those individually, or leave it to the
-user. For each fix, explain what you're changing and why before editing.
+user. For each fix, explain what you're changing and why before editing. Also add each
+`needs user decision` question that `## Open Questions` doesn't already ask (create the section
+if it is missing), so it lives in the plan and not just in this conversation.

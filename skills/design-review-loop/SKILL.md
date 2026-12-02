@@ -136,7 +136,7 @@ unverified false positives. A `FINAL REPORT` arriving from an earlier round's re
 current round; note it in the final summary instead. Collect the reviewer's structured result from that one
 message. If the reviewer's completion notification arrives and it has sent no `FINAL REPORT`, re-spawn one
 fresh reviewer for the same round (do not increment N); if that one also fails, stop the loop (**reviewer failure**): go to Phase 5 over the previous
-completed round's trivial issues (if any), taken in full from its `FINAL REPORT` (`deferred` holds only
+completed round's trivial issues (if any, and its set-aside items as Phase 5's record-only list), taken in full from its `FINAL REPORT` (`deferred` holds only
 summaries), then Phase 6 — which still surfaces that round's
 set-aside `needs user decision` questions and `requires user judgment` fixes, since they were never fixed. In round 1, say plainly that no review
 completed; otherwise, say plainly that the last fix round went unreviewed.
@@ -144,8 +144,8 @@ completed; otherwise, say plainly that the last fix round went unreviewed.
 ### Phase 2: Decide whether to continue
 
 Partition the confirmed issues into `substantive` and `trivial`. Set aside two kinds of item —
-each is surfaced in the final summary, never fixed by this skill, and never counted as
-substantive:
+each is surfaced in the final summary, never fixed by this skill, never counted as
+substantive. The last completed round's are recorded in the plan's `## Open Questions` by the Phase 5 finalize pass:
 
 - `needs user decision` open questions.
 - Confirmed issues whose `fix` carries the `requires user judgment:` prefix (`design-review`
@@ -241,8 +241,8 @@ prompt.
 Gather everything the loop did not resolve, from the **last completed** review round only (earlier
 rounds' issues were either fixed or re-reported by the next reviewer; on a reviewer-failure stop that
 is the round before the failed one; its substantive issues were fixed, so only its trivial issues go to
-the finalize agent, while its set-aside `needs user decision` / `requires user judgment` items remain open
-for Phase 6; those trivial issues predate that round's fix commit, so tell the finalize agent to re-locate
+the finalize agent, along with its set-aside `needs user decision` / `requires user judgment` items to
+record; those trivial issues predate that round's fix commit, so tell the finalize agent to re-locate
 each in the current file and skip any that no longer apply):
 
 - Its trivial issues — never fixed inside the loop, by design.
@@ -251,16 +251,19 @@ each in the current file and skip any that no longer apply):
   consequential leftovers.
 
 `needs user decision` questions and `requires user judgment` issues are **never** sent to the
-finalize agent — the first stay in `## Open Questions`, the second stay unfixed, and both are
-surfaced in Phase 6 for the user.
+finalize agent as issues to fix. They are sent as a separate **record-only** list, because the
+reviewer raises many of them from outside `## Open Questions` (an inline `TBD`, an
+under-specified section, a fix that would invent design surface). Nothing else ever writes them
+into the plan, so without this step they would exist only in the Phase 6 summary.
 
-If there is nothing left (the loop stopped clean, or only `needs user decision` /
-`requires user judgment` items remain), skip this phase entirely — there is nothing to finalize
-or commit.
+If there is nothing left (the loop stopped clean with no set-aside items), skip this phase
+entirely: there is nothing to finalize or commit.
 
-Otherwise, print the list of items about to be fixed — one line each: `section: summary` — labeled
-e.g. `Finalizing X leftover issue(s):`. Then spawn one finalize agent with `model` = `{{coding}}`,
-passing the plan path and that list (summary, section, why, fix for each). Instruct it to:
+Otherwise, print the items about to be handled, one line each: `section: summary`. Label them e.g.
+`Finalizing X leftover issue(s), recording Y open question(s):`. Then spawn one finalize agent with
+`model` = `{{coding}}`, passing the plan path, the list of issues to fix (summary, section, why, fix
+for each) and the record-only list (summary, section, why, plus the proposed fix for a
+`requires user judgment` item). Instruct it to:
 
 > For each issue, edit the plan file at `<plan path>` to resolve it. Apply the suggested fix or a
 > better one if the suggestion is wrong. Keep edits minimal and localized — change only what the
@@ -269,8 +272,18 @@ passing the plan path and that list (summary, section, why, fix for each). Instr
 > justification aimed at a future reviewer — a resolution of the form "the user decided X" or
 > "risk Y is accepted" belongs as one line in the plan's `## Decisions` section. If any issue
 > cannot be resolved without a decision you are not in a position to make, leave it alone and say
-> so rather than guessing. When done, return a one-line description of each edit you made and the
-> section you touched, plus anything you deliberately left unfixed and why.
+> so rather than guessing.
+>
+> For each **record-only** item, do not resolve it. Make sure the plan's `## Open Questions`
+> section (create it at the end of the plan if it is missing) holds one entry for it. Phrase a
+> `needs user decision` item as the question the user must answer, with one clause on why the code
+> can't settle it. Phrase a `requires user judgment` item as the choice to make: whether to apply
+> the proposed fix. If an existing entry already asks the same thing, leave it as it is rather
+> than adding a duplicate. If the item came from an inline `TBD`/`TODO` marker, keep the marker
+> and point it at the new entry. Skip any record-only item the current plan no longer raises.
+>
+> When done, return a one-line description of each edit you made and the section you touched,
+> plus anything you deliberately left unfixed and why.
 
 When it returns, commit the plan file using the **same commit protocol as Phase 4** (compose a
 meaningful message, write it to `<commit msg path>` with the Write tool, `git add <plan file>`,
@@ -301,8 +314,8 @@ When the loop and the finalize pass are done, output a concise report:
 - **Fixes left for the user** — confirmed issues whose fix was marked `requires user judgment`.
   List each with its section and suggested fix: they are real findings the loop deliberately did
   not apply because the fix would invent design surface the user should choose.
-- **Open questions left for the user** — any open questions the reviewer returned in the
-  `needs user decision` category (still in `## Open Questions`). Call these out explicitly rather
+- **Open questions left for the user**: any open questions the reviewer returned in the
+  `needs user decision` category (the last completed round's are recorded in `## Open Questions` by Phase 5). Call these out explicitly rather
   than burying them among the rest — they are the one thing this skill deliberately does not
   resolve, in the loop or in the finalize pass.
 - **Commits** — the per-round fix commits and the finalize commit (short SHA + subject line), so
@@ -386,15 +399,17 @@ first, and to fix trivial issues in the round they appear.
    including any it declined. After the fixer returns, the orchestrator appends every trivial it
    sent to `trivial_ledger`, with the fixer's line. Trivials alone never trigger a fix round;
    that is the *nothing fixable* stop.
-7. **Finalize (Phase 5).** Same shape as today. Its input depends on why the loop stopped:
+7. **Finalize (Phase 5).** Same shape as today. In every case, it also gets the last completed
+   round's set-aside items as the record-only list. The issues it fixes depend on why the loop stopped:
    - *Nothing fixable*: the last round's surviving (post-filter) trivials.
    - *Non-convergence*: those trivials plus the unresolved substantive issues.
    - *Escalation*: the surviving trivials plus the round's other unresolved substantive issues.
      The escalated items are not sent: their ledger entry records a deliberate in-round fix or
      decline, so overturning it is the user's call, and Phase 6 lists them instead.
-   - *Reviewer failure*: skip Phase 5. This overrides Phase 1's reviewer-failure routing, which
+   - *Reviewer failure*: none. This overrides Phase 1's reviewer-failure routing, which
      sends the previous round's trivials to Phase 5; in this mode they are already in
-     `trivial_ledger`, fixed or declined in-round.
+     `trivial_ledger`, fixed or declined in-round. If that round set nothing aside either, skip
+     Phase 5.
 
    Trivials the finalize agent fixes are not added to the ledger, since nothing reviews after it.
 8. **Final summary (Phase 6).** The outcome list drops round cap, oscillation-accretion, and
