@@ -2,6 +2,19 @@
 
 All notable changes to the `dev-skills` plugin are documented in this file.
 
+## [1.35.1] - 2026-12-02
+
+Open questions reach the plan.
+
+- `design-review-loop`'s finalize pass now writes each `needs user decision` question and
+  `requires user judgment` fix from the last completed round into the plan's `## Open Questions`
+  (creating the section if needed, skipping questions already listed). Before, these appeared only
+  in the final summary whenever the reviewer raised them from outside that section, for example from an
+  inline `TBD`, so they never reached the plan. The pass now runs even when these are the only
+  leftovers.
+- `design-review`'s interactive Phase 5 adds any `needs user decision` question missing from
+  `## Open Questions` when it applies fixes.
+
 ## [1.35.0] - 2026-11-25
 
 Quieter CI watching in `babysit-pr`.
