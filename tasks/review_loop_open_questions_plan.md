@@ -3,7 +3,8 @@
 ## Overview
 `design-review-loop` records the `needs user decision` questions a reviewer sets aside only once, in
 its Phase 5 finalize pass, after the loop has stopped. By then no reviewer will ever read them, so a
-question the code could answer stays open, and the user re-runs the loop by hand to get it answered.
+question one reviewer could not settle but a later reviewer (or a later plan version) could answer
+stays open, and the user re-runs the loop by hand to get it answered.
 Record each round's new questions in the plan's `## Open Questions` as they arise, and let one more
 round run so the next reviewer can resolve the answerable ones (removing them) or leave the rest.
 
@@ -12,13 +13,12 @@ round run so the next reviewer can resolve the answerable ones (removing them) o
   resolve; if the code answers it, Phase 4 (`:161`) reports a substantive issue whose fix folds the
   answer into the plan and removes the entry. A question the code cannot settle is reported as
   `needs user decision` (`:166`). That machinery already works across rounds; the loop never feeds it.
-- `skills/design-review-loop/SKILL.md` Phase 2 (`:147-155`) sets `needs user decision` questions and
+- `skills/design-review-loop/SKILL.md` Phase 2 (`:146-153`, the set-aside sentence at `:148`) sets `needs user decision` questions and
   `requires user judgment:` fixes aside, never fixes them, and stops as "Nothing fixable remains"
-  when only they are left (`:164`). Phase 3 runs only when substantive issues exist (`:188`). Phase 5
-  (`:244-291`) is the only place they reach the plan, and only the last completed round's.
-- Autonomous mode (`:322-411`) shares these phases; item 2 repeats the stop conditions, item 7 the
+  when only they are left (`:167`). Phase 3 runs only when substantive issues exist (`:187`). Phase 5
+  (`:239-295`) is the only place they reach the plan, and only the last completed round's.
+- Autonomous mode (`:328-424`) shares these phases; item 2 repeats the stop conditions, item 7 the
   Phase 5 record-only list, item 6 the in-round trivial fixing.
-- `branch-review-loop` has no open-questions concept, so nothing there changes.
 
 ## Design
 All edits are in `skills/design-review-loop/SKILL.md`.
@@ -29,12 +29,11 @@ question already written into the plan, matched against a round's questions the 
 
 **Record each round (Phase 2/3).** After the set-aside, a question is *new* if it matches nothing in
 `recorded`. When a round has substantive issues, the Phase 3 fixer also receives the round's new
-`needs user decision` questions as a record-only list and writes them into `## Open Questions`; it
-then adds them to `recorded`. The record-only instructions currently in Phase 5 move to one shared
-block that both phases reference (say-once), extended with two clauses:
+`needs user decision` questions as a record-only list and writes them into `## Open Questions`; after the
+fixer returns, the orchestrator adds them to `recorded`. The record-only instructions currently in Phase 5 move to one shared
+block that both phases reference (say-once), extended with one clause:
 - drop or rewrite an existing `## Open Questions` entry that this round's edits made moot (the
-  staleness guard Phase 5 already has, now per round);
-- a resolved-open-question fix removes its entry (already the reviewer's fix text) — no change.
+  staleness guard Phase 5 already has, now per round).
 
 `requires user judgment:` fixes are not recorded per round: they are choices about applying a fix,
 not questions the code can answer, so they stay with Phase 5.
@@ -42,23 +41,26 @@ not questions the code can answer, so they stay with Phase 5.
 **Another round for new questions (Phase 2).** Amend *Nothing fixable remains*: when there are zero
 substantive issues but the round has new questions, do not stop. Run the Phase 3 fixer with the
 record-only list alone, commit as in Phase 4, and return to Phase 1. If the fixer made no edits (the
-questions were already in the plan and `recorded` was a fuzzy-match miss), stop instead: the plan is
-unchanged and another review would repeat this one. The next reviewer sees the entries and either
+questions were already in the plan and `recorded` was a fuzzy-match miss), stop instead, reported as *nothing fixable* and
+going to Phase 5 as that stop does: the plan is unchanged and another review would repeat this one.
+A question round appends its trivials to `deferred` (default mode) and adds nothing to `history`. The next reviewer sees the entries and either
 reports a resolved-question fix (a substantive round) or re-reports them, now matching `recorded`,
-which ends the loop as *Nothing fixable*. No dedicated guard is needed: every question is either
-resolved and removed or recorded once, so only a genuinely new question extends the loop. The round
-cap, growth, and accretion stops apply unchanged; a question-only commit counts as a round and
-contributes its line delta.
+which ends the loop as *Nothing fixable*. The round
+cap and growth stops apply unchanged; a question-only commit counts as a round and contributes its
+line delta. Accretion leaves question-only rounds out of its comparison, comparing each round with
+the last round that had substantive issues.
 
 **Phase 5.** The record-only list becomes: the last completed round's `requires user judgment` items,
 plus its `needs user decision` questions not in `recorded`. When the loop ended right after a
 question round that list is empty, so Phase 5 is skipped if nothing else is left. The reviewer-failure
-routing in Phase 1 and the Phase 6 wording (`:148`, `:317`) change from "recorded by Phase 5" to
-"recorded as they arose, the remainder by Phase 5".
+routing in Phase 1 and the Phase 2/Phase 6 wording (`:148`, `:318`) change from "recorded by Phase 5"
+to "recorded as they arose, the remainder by Phase 5". Phase 6 lists only the `needs user decision`
+questions still open at the end (the last completed round's set-aside questions); an entry leaves
+`recorded` when a round resolves it.
 
 **Autonomous mode.** Same mechanics, stated by reference rather than copied: item 2's *nothing
-fixable* stop gets the same exception; item 6 applies as written to a question round (its fixer also
-receives the round's surviving trivials, since a fixer is running anyway); item 7's record-only list
+fixable* stop gets the same exception; item 6 is extended to question rounds: their fixer also
+gets the round's surviving trivials, since a fixer is running anyway; item 7's record-only list
 is Phase 5's. No severity challenge runs on a question round (it has no substantive issues). No new
 stop condition is needed.
 
@@ -69,15 +71,20 @@ per round, Phase 5 records only what is left.
 ## Implementation Steps
 1. Edit `skills/design-review-loop/SKILL.md`: Phase 0 (`recorded`), Phase 1
    reviewer-failure routing, Phase 2 (set-aside sentence, *Nothing fixable* stop, question-round
-   branch), Phase 3 (record-only input, shared instruction block, moot-entry clause), Phase 4
+   branch), Roles and the intro (a fixer also runs on a question-only round), Phase 3 (pre-fix print gets a
+   question-round label such as `Round N — recording Y open question(s):`, record-only input, shared instruction block, moot-entry clause), Phase 4
    (no-edit question round stops), Phase 5 (record-only list, reference the shared block, skip
    rule), Phase 6 wording, Autonomous items 2/6/7, and the mirroring Note.
-2. Update `CLAUDE.md` finalize-pass bullet and the loop-mirroring bullet (new deliberate divergence).
-3. Bump to 1.36.0 in `.claude-plugin/plugin.json` and add a `CHANGELOG.md` entry dated 2026-12-09.
-4. Run `python3 scripts/validate.py` and `python3 scripts/test_validate.py`.
+2. Update the Notes bullet in `skills/branch-review-loop/SKILL.md` that lists the mechanics
+   `design-review-loop` deliberately has and it lacks (two become three, naming per-round
+   open-question recording).
+3. Update `CLAUDE.md` finalize-pass bullet and the loop-mirroring bullet (new deliberate divergence).
+4. Bump to 1.36.0 in `.claude-plugin/plugin.json` and add a `CHANGELOG.md` entry dated 2026-12-09.
+5. Run `python3 scripts/validate.py` and `python3 scripts/test_validate.py`.
 
 ## Files to Modify
 - `skills/design-review-loop/SKILL.md`
+- `skills/branch-review-loop/SKILL.md`
 - `CLAUDE.md`
 - `.claude-plugin/plugin.json`
 - `CHANGELOG.md`
@@ -101,9 +108,10 @@ model-tier declaration, which this edit must leave passing. No new unit-testable
 ## Manual Verification
 Not automated because it needs live agents and a reviewer's judgment, and breakage is immediately
 visible in the loop's output.
-1. Take a plan with an inline `TBD` the codebase can answer, one the codebase cannot, and one
-   substantive flaw. Run `/dev-skills:design-review-loop <plan>`. Expected: round 1 fixes the flaw and
-   records both questions in `## Open Questions`; round 2 resolves and removes the answerable one;
-   the unanswerable one stays and the loop stops as *Nothing fixable*, with no Phase 5 commit.
+1. Take a plan with one substantive flaw and a question round 1's reviewer sets aside as `needs user
+   decision`, whose answer only becomes available once round 1's fix lands. Run
+   `/dev-skills:design-review-loop <plan>`. Expected: round 1 fixes the flaw and records the question
+   in `## Open Questions`; round 2 resolves and removes it; the loop then stops as *Nothing fixable*,
+   with no Phase 5 commit.
 2. Run it on a plan whose only issue is an unanswerable question. Expected: one question-only commit,
    one more review round that re-reports it as already recorded, then stop.
