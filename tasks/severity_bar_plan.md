@@ -76,18 +76,21 @@ Same shape, with the plan version of the bar:
 - **trivial**: everything else, including wording, formatting, and cross-section consistency or
   completeness that changes nothing an implementer would do.
 
-Default landing when no implementer failure can be named:
+Default landing per category; any category is substantive when its `why` names an implementer
+failure:
 
 - Incorrect assumptions, missing steps, ordering errors, breaking changes, under-specification,
   type safety gaps, missing error handling: substantive when the failure is named.
 - Contradictions: substantive when the two readings lead to different builds; otherwise trivial.
 - Over-engineering and other excess: substantive when the fix deletes a work item or a
   section-scale block (the 1.20.0 rule); smaller excess is trivial.
-- Pattern violations, new-dependency version nits, performance without a named scale: trivial.
+- New dependencies: one that doesn't earn its place lands as excess (substantive when dropping it
+  deletes a work item); version nits are trivial.
+- Pattern violations and performance without a named scale: trivial.
 - Test categories: test cost not earned, a manual check a unit test should cover, a manual check
-  whose failure is silent, and a manual check the plan has moved past are substantive, because an
-  implementer following the plan builds the wrong tier of test or a verification step that cannot
-  run. Other test strategy gaps are substantive only with a named failure.
+  whose failure is silent, and a manual check the plan has moved past are substantive, because a
+  confirmed instance names the failure: the implementer builds the wrong test tier or a
+  verification step that cannot run. Other test strategy gaps are substantive only with a named failure.
 - Documentation: an existing doc the plan would make inaccurate is substantive. A missing doc page
   for new surface is trivial.
 
@@ -110,9 +113,13 @@ the downgrade handling do not change.
 
 ### Notes and project docs
 
-- Both loops' Notes: replace "phrasing the severity challenge's bar for a plan/code" with
-  "its review skill's Phase 4 supplying the challenge's bar". `design-review-loop` keeps its
-  "Never let the challenge downgrade ..." sentence.
+- `branch-review-loop` Notes: replace "phrasing the severity challenge's bar for a plan (an
+  implementer's failure, with resolved open questions and deletion-scale excess always kept)" with
+  "taking the challenge's bar from `design-review`'s Phase 4 (an implementer's failure) and always
+  keeping resolved open questions and deletion-scale excess". `design-review-loop` Notes: replace
+  "phrasing the severity challenge's bar for code (a runtime failure)" with "taking the
+  challenge's bar from `branch-review`'s Phase 4 (a runtime failure)". `design-review-loop` keeps
+  its "Never let the challenge downgrade ..." sentence.
 - `CLAUDE.md`: in the structured-issue-format bullet, say that the substantive bar (a `why` naming
   the concrete failure) and the per-category default landing live in Phase 4 too. In the
   near-mirror bullet, change "argues each substantive finding down to trivial unless it can name
@@ -164,5 +171,5 @@ needs no change.
 
 The change is prose in skill prompts. `scripts/validate.py` (frontmatter, version/CHANGELOG sync,
 coverage, tool and model-tier checks) and `scripts/test_validate.py` must pass. Also check with
-`grep -n "the input or state, and the wrong outcome" skills/*-loop/SKILL.md` that the restated bar
-is gone from both challengers (no output expected).
+`grep -n "Downgrade it when that failure is hypothetical" skills/*-loop/SKILL.md` that the
+restated bar is gone from both challengers (no output expected).
