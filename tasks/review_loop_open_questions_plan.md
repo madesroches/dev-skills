@@ -30,7 +30,8 @@ question already written into the plan, matched against a round's questions the 
 **Record each round (Phase 2/3).** After the set-aside, a question is *new* if it matches nothing in
 `recorded`. When a round has substantive issues, the Phase 3 fixer also receives the round's new
 `needs user decision` questions as a record-only list and writes them into `## Open Questions`; after the
-fixer returns, the orchestrator adds them to `recorded`. The record-only instructions currently in Phase 5 move to one shared
+fixer returns (in any round, including a question round and one that hits the no-edit stop below), the
+orchestrator adds them to `recorded`. The record-only instructions currently in Phase 5 move to one shared
 block that both phases reference (say-once), extended with one clause:
 - drop or rewrite an existing `## Open Questions` entry that this round's edits made moot (the
   staleness guard Phase 5 already has, now per round).
@@ -40,7 +41,7 @@ not questions the code can answer, so they stay with Phase 5.
 
 **Another round for new questions (Phase 2).** Amend *Nothing fixable remains*: when there are zero
 substantive issues but the round has new questions, do not stop. Run the Phase 3 fixer with the
-record-only list alone, commit as in Phase 4, and return to Phase 1. If the fixer made no edits (the
+record-only list alone, commit as in Phase 4, and return to Phase 1. If the fixer made no `## Open Questions` (record-only) edits, whatever trivials it fixed (the
 questions were already in the plan and `recorded` was a fuzzy-match miss), stop instead, reported as *nothing fixable* and
 going to Phase 5 as that stop does: the plan is unchanged and another review would repeat this one.
 A question round appends its trivials to `deferred` (default mode) and adds nothing to `history`. The next reviewer sees the entries and either
@@ -52,7 +53,7 @@ the last round that had substantive issues.
 
 **Phase 5.** The record-only list becomes: the last completed round's `requires user judgment` items,
 plus its `needs user decision` questions not in `recorded`. When the loop ended right after a
-question round that list is empty, so Phase 5 is skipped if nothing else is left. The reviewer-failure
+question round that list is empty, so Phase 5 is skipped when every set-aside question is already in `recorded` and nothing else is left. The reviewer-failure
 routing in Phase 1 and the Phase 2/Phase 6 wording (`:148`, `:318`) change from "recorded by Phase 5"
 to "recorded as they arose, the remainder by Phase 5". Phase 6 lists only the `needs user decision`
 questions still open at the end (the last completed round's set-aside questions); an entry leaves
@@ -60,12 +61,14 @@ questions still open at the end (the last completed round's set-aside questions)
 
 **Autonomous mode.** Same mechanics, stated by reference rather than copied: item 2's *nothing
 fixable* stop gets the same exception; item 6 is extended to question rounds: their fixer also
-gets the round's surviving trivials, since a fixer is running anyway; item 7's record-only list
+gets the round's surviving trivials, since a fixer is running anyway, but the no-edit stop is
+scoped the same way (no record-only edits, whatever trivials it fixed); item 7's record-only list
 is Phase 5's. No severity challenge runs on a question round (it has no substantive issues). No new
 stop condition is needed.
 
 **Notes and docs.** The Notes bullet on mirroring records that this mechanic is deliberately not in
-`branch-review-loop`. `CLAUDE.md`'s finalize-pass bullet is updated: set-aside questions are recorded
+`branch-review-loop`, and the Autonomous-mode Note (loop and `branch-review-loop`) and `CLAUDE.md`'s
+autonomous mirroring clause name the question-round carve-out in items 2 and 6 as a deliberate difference. `CLAUDE.md`'s finalize-pass bullet is updated: set-aside questions are recorded
 per round, Phase 5 records only what is left.
 
 ## Implementation Steps
@@ -77,8 +80,8 @@ per round, Phase 5 records only what is left.
    rule), Phase 6 wording, Autonomous items 2/6/7, and the mirroring Note.
 2. Update the Notes bullet in `skills/branch-review-loop/SKILL.md` that lists the mechanics
    `design-review-loop` deliberately has and it lacks (two become three, naming per-round
-   open-question recording).
-3. Update `CLAUDE.md` finalize-pass bullet and the loop-mirroring bullet (new deliberate divergence).
+   open-question recording), and its Autonomous-mode Note, which lists the differences between the two autonomous sections.
+3. Update `CLAUDE.md` finalize-pass bullet and the loop-mirroring bullet (new deliberate divergence), including its autonomous mirroring sentence.
 4. Bump to 1.36.0 in `.claude-plugin/plugin.json` and add a `CHANGELOG.md` entry dated 2026-12-09.
 5. Run `python3 scripts/validate.py` and `python3 scripts/test_validate.py`.
 
