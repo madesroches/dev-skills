@@ -176,7 +176,7 @@ Output a concise list of **confirmed issues only**. For each, report:
 - `severity`: substantive or trivial
 - `summary`: one line
 - `section`: which plan section is involved
-- `why`: what you verified against the code that makes it a real problem; for a substantive issue, the implementer failure
+- `why`: what you verified against the code that makes it a real problem; for a substantive issue, the implementer failure (or, for the two by-definition kinds, which kind it is)
 - `fix`: the suggested fix in one sentence
 
 For **resolved open questions**, report each as a confirmed **substantive** issue whose `fix` is:
