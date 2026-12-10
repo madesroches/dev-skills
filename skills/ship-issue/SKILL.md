@@ -244,9 +244,9 @@ Report the whole chain concisely:
 - `design-review-loop`'s outcome (converged, or which stopping condition fired), the plan-size
   trajectory it reported, what its finalize pass cleared, and anything it left for the user —
   both `needs user decision` open questions and fixes it flagged `requires user judgment`.
-- `implement`'s outcome (implementer commit, checks, manual-verification status, its `Decisions:` list — or the blocker
-  it stopped on) and `branch-review-loop`'s outcome (convergence status, the loop's finalize
-  commit).
+- `implement`'s outcome (implementer commit, checks, manual-verification status, its `Decisions:`
+  list — or the blocker it stopped on) and `branch-review-loop`'s outcome (convergence status, the
+  loop's finalize commit).
 - The PR URL, or the phase at which the chain stopped and why.
 - AFK mode only: `babysit-pr`'s outcome — CI green, or the stop it ended on and any check still red.
 
@@ -290,9 +290,9 @@ makes", "no per-skill deviation").
    AFK has already cleaned the tree), and step 2 invokes `dev-skills:autonomous-branch-review-loop`
    with `<base> — use the {{thinking}} tier for the reviewer` (no round cap) in place of
    `branch-review-loop`.
-5. **PR.** Phase 4 passes `pr` `AFK mode` followed by the Decisions taken list gathered so far
-   (item 7's sources 1-4 and 6, with the same cap on source 6), so the PR body's `## Decisions taken` section
-   shows it alongside `pr`'s own defaults.
+5. **PR.** Phase 4 passes `pr` `AFK mode` followed by the Decisions taken list gathered so far (item
+   7's sources 1-4 and 6, with the same cap on source 6), so the PR body's `## Decisions taken`
+   section shows it alongside `pr`'s own defaults.
 6. **Babysit CI (new step between Phase 4 and the final summary).** Once `pr` has pushed the branch and opened the PR,
    invoke the `dev-skills:babysit-pr` skill via the `Skill` tool with the PR URL. It watches CI and dispatches
    a `{{coding}}` fixer agent for any failing check, committing and pushing each fix. Its outcome never
