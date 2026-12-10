@@ -145,17 +145,38 @@ Verifier agents run in the background: launching one returns immediately, and it
 
 Classify each confirmed issue by severity:
 
-- **substantive** — a real design flaw, ambiguity, or correctness/ordering/breakage problem that
-  should be fixed, **or** verified excess whose fix is deleting a work item or a section-scale
-  block of prose
-- **trivial** — wording, formatting, optional polish, or nitpick
+- **substantive** — the `why` names what an implementer following the plan as written would
+  build wrong, get stuck on, or break. Two kinds are substantive by definition, with no failure
+  to name: verified excess whose fix deletes a work item or a section-scale block of prose, and
+  a resolved open question (see below)
+- **trivial** — everything else, including wording, formatting, and cross-section consistency
+  or completeness that changes nothing an implementer would do
+
+Default landing for the Phase 2 categories (any category is substantive when its `why` names an
+implementer failure):
+
+- Incorrect assumptions, missing steps, ordering errors, breaking changes, under-specification,
+  type safety gaps, missing error handling: substantive when the failure is named.
+- Contradictions: substantive when the two readings lead to different builds; otherwise trivial.
+- Over-engineering and other excess: substantive when the fix deletes a work item or a
+  section-scale block; smaller excess is trivial.
+- New dependencies: one that doesn't earn its place lands as excess (substantive when dropping
+  it deletes a work item); version nits are trivial.
+- Pattern violations and performance without a named scale: trivial.
+- Test categories: test cost not earned, a manual check a unit test should cover, a manual check
+  whose failure is silent, and a manual check the plan has moved past are substantive, because a
+  confirmed instance names the failure: the implementer builds the wrong test tier or a
+  verification step that cannot run. Other test strategy gaps are substantive only with a named
+  failure.
+- Documentation: an existing doc the plan would make inaccurate is substantive. A missing doc
+  page for new surface is trivial.
 
 Output a concise list of **confirmed issues only**. For each, report:
 
 - `severity`: substantive or trivial
 - `summary`: one line
 - `section`: which plan section is involved
-- `why`: what you verified against the code that makes it a real problem
+- `why`: what you verified against the code that makes it a real problem; for a substantive issue, the implementer failure
 - `fix`: the suggested fix in one sentence
 
 For **resolved open questions**, report each as a confirmed **substantive** issue whose `fix` is:

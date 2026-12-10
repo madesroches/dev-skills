@@ -2,6 +2,15 @@
 
 All notable changes to the `dev-skills` plugin are documented in this file.
 
+## [1.37.0] - 2026-12-09
+
+The severity bar lives in the review output contract.
+
+- `branch-review` and `design-review` Phase 4 now define substantive as a `why` that names the
+  concrete failure (an implementer failure for plans), with a default landing for each Phase 2
+  category, so capped-mode reviews classify against the same bar autonomous mode used.
+- Both loops' severity challengers cite that Phase 4 bar instead of restating it.
+
 ## [1.36.0] - 2026-12-09
 
 Open questions are recorded per round.

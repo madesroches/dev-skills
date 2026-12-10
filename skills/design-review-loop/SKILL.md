@@ -400,11 +400,9 @@ first, and to fix trivial issues in the round they appear.
    > Each issue below was classified **substantive** by a reviewer. Challenge that severity, not the
    > issue's existence, which has been verified. Read the severity definitions in Phase 4 of the
    > file at `<review skill path>`, then read the plan and the code each issue's `why` cites.
-   > Start from the position that each issue is trivial. An issue stays substantive only if you can state the
-   > concrete failure it causes: what an implementer following the plan as written would build
-   > wrong, get stuck on, or break. Downgrade it when that failure is hypothetical, or when the
-   > issue is really about wording, formatting, cross-section consistency, or completeness that
-   > changes nothing an implementer would do.
+   > Start from the position that each issue is trivial. An issue stays substantive only if it meets
+   > that Phase 4's substantive bar: you can state the concrete failure yourself, not just repeat
+   > the reviewer's `why`.
    > Always keep two kinds, which that Phase 4 makes substantive by definition: a resolved open
    > question, and verified excess whose fix deletes a work item or a section-scale block.
    > You may downgrade, never upgrade or drop. Do not edit anything and do not spawn agents.
@@ -500,6 +498,6 @@ the fixer, in either mode.
   analogous signal for code, where fixes are checked by tests rather than by whether five other
   sections re-enumerate them. The tightened oscillation/accretion rule *is* mirrored.
 - Autonomous mode (`## Autonomous mode`) is a shared loop mechanic: it must stay mirrored in
-  `branch-review-loop`, which differs only in using location for section, phrasing the severity challenge's bar for code (a runtime failure), and lacking the question-round carve-outs in items 2 and 6. Never let the
+  `branch-review-loop`, which differs only in using location for section, taking the challenge's bar from `branch-review`'s Phase 4 (a runtime failure), and lacking the question-round carve-outs in items 2 and 6. Never let the
   challenge downgrade a resolved open question or deletion-scale excess — that would undo the
   symmetric-review rule. The `autonomous-design-review-loop` skill is a thin wrapper that enables it.
