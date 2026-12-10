@@ -2,6 +2,17 @@
 
 All notable changes to the `dev-skills` plugin are documented in this file.
 
+## [1.38.0] - 2026-12-09
+
+The implementer has a channel back to the plan.
+
+- `implement`'s implementer records each deliberate departure from the plan as an `Implementation:`
+  line in the plan's `## Decisions`, commits the plan file, and returns a `Decisions:` list that
+  `implement` relays. Departures that change what is delivered remain `BLOCKED:`.
+- `implement`'s `BLOCKED:` report appends `git status --short` and says edits were left in place.
+- `branch-review` treats `## Decisions` entries as settled; `pr` counts a step they record as
+  dropped or changed as complete; `ship-issue` surfaces the `Implementation:` lines in full.
+
 ## [1.37.0] - 2026-12-09
 
 The severity bar lives in the review output contract.

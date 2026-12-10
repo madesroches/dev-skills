@@ -69,7 +69,7 @@ The plan file should already be part of the branch's diff (moved/updated and com
 1. Check `git diff <base>...HEAD --stat` for plan file changes in `tasks/`
 2. If a plan file was moved to `tasks/completed/`, good — note it for the PR description
 3. If a plan file exists in `tasks/` (not `completed/`) and relates to this branch:
-   - Read it and check if all implementation steps are completed based on the commits
+   - Read it and check if all implementation steps are completed based on the commits; a step that a `## Decisions` entry records as dropped or changed counts as complete
    - If incomplete, ask the user: "The plan still has incomplete steps. Should I update it and commit before creating the PR?" (AFK mode: see the table above)
    - If done, move it to `tasks/completed/`, commit the move, then proceed
 4. If the plan has an associated mockups folder (`tasks/<slug>_mockups/`, referenced from the plan's `## Mockups` section) and it still exists at that path, move it to `tasks/completed/<slug>_mockups/` in the same commit as the plan move

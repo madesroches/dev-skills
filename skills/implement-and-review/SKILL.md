@@ -91,6 +91,7 @@ Report:
   `dev-skills:implement`'s report.
 - The manual-verification steps the implementer ran (with their results), and any it skipped
   (with the reason).
+- The implementer's `Decisions:` list (the `Implementation:` departures it recorded, or `none`).
 - The review loop's outcome: rounds run, per-round fix commits, and the **convergence
   status** — state plainly whether it converged (stopped clean) or did not (hit the round cap,
   stopped with only trivial issues remaining, or stopped on non-convergence or
@@ -104,7 +105,7 @@ Report:
 
 - Keep the implementer and reviewer roles separate — the implementer never reviews its own
   work, and the reviewer starts each round from a blank context with no memory of prior rounds'
-  findings, though it does read the branch's plan file for recorded verification decisions. This
+  findings, though it does read the branch's plan file for recorded decisions (`## Decisions`, `## Manual Verification`). This
   mirrors why `branch-review-loop` always starts its reviewer from a blank context.
 - This skill builds directly on `implement` and `branch-review-loop`; if either skill's process
   changes, this skill inherits the change because Phases 1 and 2 invoke them directly via the
