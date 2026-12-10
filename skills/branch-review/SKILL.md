@@ -24,9 +24,15 @@ fall back to `main` if no remote HEAD is configured).
    the branch point, so it never shows up in the diff — get the current branch name
    (`git symbolic-ref --short HEAD`) and look for a file in `tasks/` or `tasks/completed/` whose
    slug matches it. Read whichever plan you find. Its `## Manual Verification` section records
-   which checks were deliberately left unautomated, and Phase 2 treats that as settled
+   which checks were deliberately left unautomated, and its `## Decisions` section records
+   outcomes settled after authoring, including the implementer's `Implementation:` departures;
+   Phase 2 treats both as settled
 
 ### Phase 2: Identify candidate issues
+
+The plan's `## Decisions` entries are settled. Do not raise a candidate whose fix moves the code
+back toward a plan step that a `## Decisions` entry records departing from — unless the code under
+that decision causes a concrete failure (Phase 4's substantive bar).
 
 Scan the diff for potential problems:
 - Bugs, logic errors, race conditions

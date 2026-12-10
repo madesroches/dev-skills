@@ -217,7 +217,7 @@ what matters.
    the plan on the `{{coding}}` tier, commits, and ends with a report. If that report begins
    `BLOCKED:` (could not complete the plan, or failing checks it could not resolve), relay that
    and **stop** — do not review or open a PR for an incomplete implementation. Otherwise keep its
-   report (implementer commit, checks, manual-verification status) and continue.
+   report (implementer commit, checks, manual-verification status, decisions) and continue.
 2. Invoke the `dev-skills:branch-review-loop` skill via the `Skill` tool, passing `<base>` (from
    Phase 0), a round cap of 10, and a request to use the `{{thinking}}` tier for the reviewer
    (e.g. `<base> — use the {{thinking}} tier for the reviewer and a round cap of 10`). It reviews,
@@ -244,9 +244,9 @@ Report the whole chain concisely:
 - `design-review-loop`'s outcome (converged, or which stopping condition fired), the plan-size
   trajectory it reported, what its finalize pass cleared, and anything it left for the user —
   both `needs user decision` open questions and fixes it flagged `requires user judgment`.
-- `implement`'s outcome (implementer commit, checks, manual-verification status — or the blocker
-  it stopped on) and `branch-review-loop`'s outcome (convergence status, the loop's finalize
-  commit).
+- `implement`'s outcome (implementer commit, checks, manual-verification status, its `Decisions:`
+  list — or the blocker it stopped on) and `branch-review-loop`'s outcome (convergence status, the
+  loop's finalize commit).
 - The PR URL, or the phase at which the chain stopped and why.
 - AFK mode only: `babysit-pr`'s outcome — CI green, or the stop it ended on and any check still red.
 
@@ -290,9 +290,9 @@ makes", "no per-skill deviation").
    AFK has already cleaned the tree), and step 2 invokes `dev-skills:autonomous-branch-review-loop`
    with `<base> — use the {{thinking}} tier for the reviewer` (no round cap) in place of
    `branch-review-loop`.
-5. **PR.** Phase 4 passes `pr` `AFK mode` followed by the Decisions taken list gathered so far
-   (item 7's sources 1-3 and 5, with the same cap), so the PR body's `## Decisions taken` section
-   shows it alongside `pr`'s own defaults.
+5. **PR.** Phase 4 passes `pr` `AFK mode` followed by the Decisions taken list gathered so far (item
+   7's sources 1-4 and 6, with the same cap on source 6), so the PR body's `## Decisions taken`
+   section shows it alongside `pr`'s own defaults.
 6. **Babysit CI (new step between Phase 4 and the final summary).** Once `pr` has pushed the branch and opened the PR,
    invoke the `dev-skills:babysit-pr` skill via the `Skill` tool with the PR URL. It watches CI and dispatches
    a `{{coding}}` fixer agent for any failing check, committing and pushing each fix. Its outcome never
@@ -304,16 +304,19 @@ makes", "no per-skill deviation").
    1. The preflight defaults taken: stash and branch choice, plus the stash name so the user can
       restore it, and each conservative-option choice noted in place of a user-judgment stop.
    2. The decision pass's `AFK:` lines.
-   3. Every non-clean loop outcome: findings closed by an unreviewed finalize pass, and anything
+   3. `implement`'s `Implementation:` lines (its `Decisions:` list).
+   4. Every non-clean loop outcome: findings closed by an unreviewed finalize pass, and anything
       left unfixed.
-   4. `pr`'s `Decisions taken (AFK mode):` list.
-   5. The other `## Decisions` lines the plan gained during the run. Read the plan at whichever
+   5. `pr`'s `Decisions taken (AFK mode):` list.
+   6. The other `## Decisions` lines the plan gained during the run, excluding `Implementation:`
+      lines (source 3). Read the plan at whichever
       path it currently has (`tasks/` or `tasks/completed/`, since `pr` moves it), and find the
       added lines with `git diff -M <plan commit>..HEAD` over both paths (plan mode:
       `<plan baseline>` in place of `<plan commit>`).
 
-   List sources 1-4 in full. Cap source 5 at 10 lines; if entries were cut, end with a pointer to
-   the plan's `## Decisions` section, the only place the full record of source 5 lives.
+   List sources 1-5 in full (the `Implementation:` lines change what was built, so the user reads
+   all of them). Cap source 6 at 10 lines; if entries were cut, end with a pointer to
+   the plan's `## Decisions` section, the only place the full record of source 6 lives.
 
 ## Plan mode
 

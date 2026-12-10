@@ -62,11 +62,11 @@ values for another alias (`sonnet`, `opus`, `haiku`, `fable`) here.
 
 Spawn one implementer agent with `model` = `{{coding}}`:
 
-> Implement the plan at `<plan path>` in full. Read it carefully, then read whatever source
-> files it references to confirm current state before editing. Follow the project's existing
-> conventions (check `CLAUDE.md` if present). Implement every step in the plan — do not leave
-> partial or stubbed work. If the project has fast, relevant checks (lint/tests for the
-> touched areas), run them and fix any failures before committing.
+> Implement the plan at `<plan path>` in full. Read it carefully, then read whatever source files it
+> references to confirm current state before editing. Follow the project's existing conventions
+> (check `CLAUDE.md` if present). Implement every step in the plan — do not leave partial or stubbed
+> work — except for the recorded departures described below. If the project has fast, relevant
+> checks (lint/tests for the touched areas), run them and fix any failures before committing.
 >
 > If the plan has a `## Manual Verification` section, run each step whose command is
 > non-interactive and terminates on its own — skip anything needing a long-running server, a live
@@ -74,6 +74,16 @@ Spawn one implementer agent with `model` = `{{coding}}`:
 > Report each command you ran with its actual output. If a step's result doesn't match the plan's
 > expected result, fix the code before committing. **Do not convert these steps into automated
 > tests** — the plan already decided they aren't worth maintaining as tests.
+>
+> If the plan turns out to be wrong against the real code, the bar for departing from it is this.
+> A departure you make so the plan works against the real code, and that still delivers what the
+> plan's goal promises (a stale path, an interface shaped differently than the plan assumed, a
+> step the code makes unnecessary), is a decision: make it, record it, and continue. Record each
+> one as a single line in the plan's `## Decisions` section, prefixed `Implementation:`. If the
+> plan has no `## Decisions` section, create it after `## Trade-offs` when that section exists,
+> otherwise before `## Documentation`/`## Testing Strategy`. Stage the plan file in your own
+> commit. A departure that changes what is delivered (drops or alters user-visible behaviour the
+> plan promises) is not a decision: that is `BLOCKED:`.
 >
 > When implementation is complete:
 > 1. Compose a commit message: a concise subject (≤ 72 chars) summarizing the change, and a
@@ -87,21 +97,28 @@ Spawn one implementer agent with `model` = `{{coding}}`:
 >    author identity.** The commit must read as if written entirely by the repository's normal
 >    author.
 >
-> Return: the commit SHA, a one-line description of what you implemented, the results of any
-> checks you ran, and the manual-verification steps you ran (with their output) or skipped. If
-> you could not complete the plan (blocked, ambiguous, or failing checks you couldn't resolve),
-> make the first line of your reply `BLOCKED:` followed by the reason, and do not commit a
-> partial implementation.
+> Return: the commit SHA, a one-line description of what you implemented, the results of any checks
+> you ran, and the manual-verification steps you ran (with their output) or skipped, and a
+> `Decisions:` list (the `Implementation:` lines you wrote, or `none`). If you could not complete
+> the plan, other than through recorded departures (blocked, ambiguous, or failing checks you
+> couldn't resolve), make the first line of your reply `BLOCKED:` followed by the reason, and do not
+> commit a partial implementation; still end the reply with the `Decisions:` list (or `none`) after
+> the reason line.
 
 ### Phase 2: Report
 
 End with a fixed report so callers can act on it without re-deriving anything:
 
 - **Success** — the implementer's commit SHA, a one-line description, the checks it ran, and the
-  manual-verification steps it ran (with their results) or skipped (with the reason).
+  manual-verification steps it ran (with their results) or skipped (with the reason), and the
+  implementer's `Decisions:` list verbatim.
 - **Failure** — a first line beginning `BLOCKED:` and the blocker (from the implementer or from
-  preflight). Callers detect blockage from that line and stop instead of reviewing an incomplete
-  implementation.
+  preflight). When the implementer's reply began `BLOCKED:`, run `git status --short` yourself and
+  append its output, state that any edits were left in place (not restored) so the user can inspect
+  them, and name the files; also relay the implementer's `Decisions:` list (or `none`), since
+  `Implementation:` lines already written into the uncommitted plan are otherwise not surfaced.
+  Preflight `BLOCKED:` paths touch nothing and need no status line. Callers detect blockage from
+  that line and stop instead of reviewing an incomplete implementation.
 
 ## Notes
 
