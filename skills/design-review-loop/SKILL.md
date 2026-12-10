@@ -199,7 +199,9 @@ them, now matching `recorded`, which ends the loop as *Nothing fixable*. The rou
 stops apply unchanged; a question-only commit counts as a round and contributes its line delta. If
 the fixer made no `## Open Questions` (record-only) edits — whatever trivials it fixed — the
 questions were already in the plan and the `recorded` miss was fuzzy matching: stop as *Nothing
-fixable* and go to Phase 5, since the plan is unchanged and another review would repeat this one.
+fixable* and go to Phase 5, since no question was recorded and another review would repeat this
+one; commit first (Phase 4) only if the fixer made any edits at all, and otherwise make no
+commit. With record-only edits, commit and return to Phase 1 as above.
 
 ### Phase 3: Fix (per-round agent)
 
@@ -242,14 +244,19 @@ this block in both prompts:
 > Drop or rewrite an existing `## Open Questions` entry that your edits made moot.
 
 After the fixer returns (in any round, including a question round and one that hits the no-edit
-stop), add the questions it was sent to `recorded`. `requires user judgment:` fixes are not
+stop), add to `recorded` the questions it actually wrote or found already present, and drop from
+`recorded` any question whose entry it reports removing, resolving, skipping as no longer raised,
+or dropping as moot. `requires user judgment:` fixes are not
 recorded per round — they are choices about applying a fix, not questions the code can answer —
 so they stay with Phase 5.
 
 ### Phase 4: Commit and loop
 
 After the fixer returns, commit the plan file with a **meaningful message** that describes what was
-actually fixed — not a generic round label. Build it from the fixer's reported edits:
+actually fixed — not a generic round label. If the fixer made no edits (possible only in a question
+round), make no commit. A question round whose fixer made no record-only edits then stops as
+*Nothing fixable* and goes to Phase 5 (see Phase 2) instead of returning to Phase 1. Build the
+message from the fixer's reported edits:
 
 1. Compose the commit message:
    - **Subject** (≤ 72 chars): a concise summary of the round's plan fixes, e.g.
@@ -439,7 +446,9 @@ first, and to fix trivial issues in the round they appear.
    challenge runs on a question round, since it has no substantive issues.
 7. **Finalize (Phase 5).** Same shape as today. In every case, it also gets Phase 5's record-only list
    (the last completed round's set-aside items not yet in `recorded`). The issues it fixes depend on why the loop stopped:
-   - *Nothing fixable*: the last round's surviving (post-filter) trivials.
+   - *Nothing fixable*: the last round's surviving (post-filter) trivials — none after a no-edit
+     question-round stop, whose fixer already fixed or declined them and ledgered them (as in the
+     reviewer-failure bullet).
    - *Non-convergence*: those trivials plus the unresolved substantive issues.
    - *Escalation*: the surviving trivials plus the round's other unresolved substantive issues.
      The escalated items are not sent: their ledger entry records a deliberate in-round fix or
