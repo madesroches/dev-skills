@@ -2,6 +2,16 @@
 
 All notable changes to the `dev-skills` plugin are documented in this file.
 
+## [1.36.0] - 2026-12-09
+
+Open questions are recorded per round.
+
+- `design-review-loop` now writes each round's new `needs user decision` questions into the plan's
+  `## Open Questions` as they arise, and runs one more review round when a round has only new
+  questions, so a later reviewer can resolve the ones the code can answer. Phase 5 records only
+  what is left. A question round that edits no `## Open Questions` entry stops as nothing fixable.
+- This is deliberately not mirrored in `branch-review-loop`, whose Notes and `CLAUDE.md` record it.
+
 ## [1.35.1] - 2026-12-02
 
 Open questions reach the plan.

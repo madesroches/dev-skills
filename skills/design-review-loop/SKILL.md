@@ -49,7 +49,8 @@ orchestrator (this skill) keeps the cross-round bookkeeping; the reviewer never 
   the reviewer (see Phase 0) — the same mechanism `branch-review-loop` offers — so a composite
   skill can get a stronger plan reviewer without restating this skill's process.
 - **Fixer agent** — a `Task` agent (`subagent_type: "general-purpose"`, `model` = `{{coding}}`) spawned
-  each round that has substantive issues. Edits the plan file to resolve them and reports what it
+  each round that has substantive issues, or new `needs user decision` questions to record (a
+  question round, Phase 2). Edits the plan file to resolve them and reports what it
   changed. Fixing a confirmed, well-specified issue is comparatively mechanical, so `{{coding}}` is
   sufficient and keeps the loop cheaper.
 - **Challenger agent** — autonomous mode only: a fresh `Task` agent (`subagent_type:
@@ -84,7 +85,8 @@ orchestrator (this skill) keeps the cross-round bookkeeping; the reviewer never 
 5. Initialize round counter `N = 0`, an empty `history` of substantive issue summaries per
    round, and an empty `deferred` record of trivial issue summaries per round. Also record the
    plan's baseline line count (`wc -l <plan file>`) and start an empty record of per-round net
-   line deltas.
+   line deltas. Also start an empty `recorded` list: the summary and section of each `needs user
+   decision` question already written into the plan's `## Open Questions` by a fixer.
 
 Set a round cap of **5** by default. If the user asked for a different cap, use that instead.
 
@@ -136,7 +138,7 @@ unverified false positives. A `FINAL REPORT` arriving from an earlier round's re
 current round; note it in the final summary instead. Collect the reviewer's structured result from that one
 message. If the reviewer's completion notification arrives and it has sent no `FINAL REPORT`, re-spawn one
 fresh reviewer for the same round (do not increment N); if that one also fails, stop the loop (**reviewer failure**): go to Phase 5 over the previous
-completed round's trivial issues (if any, and its set-aside items as Phase 5's record-only list), taken in full from its `FINAL REPORT` (`deferred` holds only
+completed round's trivial issues (if any, and its set-aside items not yet in `recorded` as Phase 5's record-only list), taken in full from its `FINAL REPORT` (`deferred` holds only
 summaries), then Phase 6 — which still surfaces that round's
 set-aside `needs user decision` questions and `requires user judgment` fixes, since they were never fixed. In round 1, say plainly that no review
 completed; otherwise, say plainly that the last fix round went unreviewed.
@@ -145,9 +147,11 @@ completed; otherwise, say plainly that the last fix round went unreviewed.
 
 Partition the confirmed issues into `substantive` and `trivial`. Set aside two kinds of item —
 each is surfaced in the final summary, never fixed by this skill, never counted as
-substantive. The last completed round's are recorded in the plan's `## Open Questions` by the Phase 5 finalize pass:
+substantive. Questions are recorded in the plan's `## Open Questions` as they arise (Phase 3), the
+remainder by the Phase 5 finalize pass:
 
-- `needs user decision` open questions.
+- `needs user decision` open questions. One is *new* if it matches nothing in `recorded`
+  (by summary/section, as `history` is matched).
 - Confirmed issues whose `fix` carries the `requires user judgment:` prefix (`design-review`
   Phase 4). The finding is real, but its fix invents design surface — a new name, mechanism, or
   convention — that is the user's call, not an autonomous one.
@@ -165,15 +169,18 @@ Stop the loop and go to **Phase 5** if any of these hold:
 
 - **Clean:** there are no confirmed issues (`NO ISSUES`).
 - **Nothing fixable remains:** there are zero substantive issues (only trivial issues,
-  `needs user decision` questions, and/or `requires user judgment` items). Trivial issues are not
-  fixed *inside* the loop — fixing them round after round invites churn and they are not worth
-  re-reviewing — they are cleared once at the end by the Phase 5 finalize pass.
+  `needs user decision` questions, and/or `requires user judgment` items), **unless** the round has
+  new `needs user decision` questions — then it is a *question round*, below, and the loop does not
+  stop. Trivial issues are not fixed *inside* the loop — fixing them round after round invites
+  churn and they are not worth re-reviewing — they are cleared once at the end by the Phase 5
+  finalize pass.
 - **Round cap:** `N` has reached the cap (default 5).
 - **Non-convergence:** the set of substantive issues this round is essentially the same as a
   previous round's (compare against `history` by summary/section). This means the fixer failed
   to resolve them or keeps reintroducing them — looping again will not help.
 - **Oscillation / accretion:** substantive counts have failed to decline for **two consecutive
-  rounds** — whether or not the issues are net-new. One round of net-new follow-ons after a fix
+  rounds** (question rounds are left out; compare each round with the last round that had
+  substantive issues) — whether or not the issues are net-new. One round of net-new follow-ons after a fix
   is normal; two is the signature of a loop manufacturing its own review surface, where each fix
   enlarges the plan and the enlargement is the next round's finding.
 - **Growth:** at least two rounds have been committed, the plan grew in every one of them, and
@@ -184,15 +191,29 @@ Stop the loop and go to **Phase 5** if any of these hold:
 Otherwise, record this round's substantive issue summaries in `history`, append this round's
 trivial issue summaries to `deferred`, and continue to Phase 3.
 
+**Question round.** When a round has zero substantive issues but new questions, run the Phase 3
+fixer with the record-only list alone, commit as in Phase 4, and return to Phase 1. A question
+round appends its trivials to `deferred` and adds nothing to `history`. The next reviewer sees the
+recorded entries and either reports a resolved-question fix (a substantive round) or re-reports
+them, now matching `recorded`, which ends the loop as *Nothing fixable*. The round cap and growth
+stops apply unchanged; a question-only commit counts as a round and contributes its line delta. If
+the fixer made no `## Open Questions` (record-only) edits — whatever trivials it fixed — the
+questions were already in the plan and the `recorded` miss was fuzzy matching: stop as *Nothing
+fixable* and go to Phase 5, since no question was recorded and another review would repeat this
+one; commit first (Phase 4) only if the fixer made any edits at all, and otherwise make no
+commit. With record-only edits, commit and return to Phase 1 as above.
+
 ### Phase 3: Fix (per-round agent)
 
 Before spawning the fixer, print a summary of the substantive issues about to be fixed. Format it
 as a short numbered list — one line per issue: `section: summary → fix`. Label it clearly, e.g.
-`Round N — fixing X issue(s):`. This gives the user visibility into what is being changed before
+`Round N — fixing X issue(s):` (a question round: `Round N — recording Y open question(s):`).
+This gives the user visibility into what is being changed before
 any edits happen.
 
-Spawn a fixer agent with `model` = `{{coding}}`, passing: the plan path and the **substantive**
-issues from this round (summary, section, why, fix for each). Instruct it to:
+Spawn a fixer agent with `model` = `{{coding}}`, passing: the plan path, the **substantive**
+issues from this round (summary, section, why, fix for each), and the round's new `needs user
+decision` questions as a **record-only** list (summary, section, why). Instruct it to:
 
 > For each issue, edit the plan file at `<plan path>` to resolve it. Apply the suggested fix
 > or a better one if the suggestion is wrong. Keep edits minimal and localized — change only
@@ -203,15 +224,39 @@ issues from this round (summary, section, why, fix for each). Instruct it to:
 > decided X" or "risk Y is accepted", record it as a single line in the plan's `## Decisions`
 > section (create the section if the plan lacks one), not as inline argument.
 >
+> Also follow the **record-only instructions** below for the record-only list.
+>
 > When done, return a one-line description of each edit you made and the section you touched.
 
 Trivial issues from this round are **not** sent to the fixer — only the last round's trivial
 issues matter, and they are handled once by the Phase 5 finalize pass.
 
+**Record-only instructions** (shared by this phase's fixer and the Phase 5 finalize agent). Quote
+this block in both prompts:
+
+> For each **record-only** item, do not resolve it. Make sure the plan's `## Open Questions`
+> section (create it at the end of the plan if it is missing) holds one entry for it. Phrase a
+> `needs user decision` item as the question the user must answer, with one clause on why the code
+> can't settle it. Phrase a `requires user judgment` item as the choice to make: whether to apply
+> the proposed fix. If an existing entry already asks the same thing, leave it as it is rather
+> than adding a duplicate. If the item came from an inline `TBD`/`TODO` marker, keep the marker
+> and point it at the new entry. Skip any record-only item the current plan no longer raises.
+> Drop or rewrite an existing `## Open Questions` entry that your edits made moot.
+
+After the fixer returns (in any round, including a question round and one that hits the no-edit
+stop), add to `recorded` the questions it actually wrote or found already present, and drop from
+`recorded` any question whose entry it reports removing, resolving, skipping as no longer raised,
+or dropping as moot. `requires user judgment:` fixes are not
+recorded per round — they are choices about applying a fix, not questions the code can answer —
+so they stay with Phase 5.
+
 ### Phase 4: Commit and loop
 
 After the fixer returns, commit the plan file with a **meaningful message** that describes what was
-actually fixed — not a generic round label. Build it from the fixer's reported edits:
+actually fixed — not a generic round label. If the fixer made no edits (possible only in a question
+round), make no commit. A question round whose fixer made no record-only edits then stops as
+*Nothing fixable* and goes to Phase 5 (see Phase 2) instead of returning to Phase 1. Build the
+message from the fixer's reported edits:
 
 1. Compose the commit message:
    - **Subject** (≤ 72 chars): a concise summary of the round's plan fixes, e.g.
@@ -241,8 +286,7 @@ prompt.
 Gather everything the loop did not resolve, from the **last completed** review round only (earlier
 rounds' issues were either fixed or re-reported by the next reviewer; on a reviewer-failure stop that
 is the round before the failed one; its substantive issues were fixed, so only its trivial issues go to
-the finalize agent, along with its set-aside `needs user decision` / `requires user judgment` items to
-record; those trivial issues predate that round's fix commit, so tell the finalize agent to re-locate
+the finalize agent, along with its set-aside items to record (below); those trivial issues predate that round's fix commit, so tell the finalize agent to re-locate
 each in the current file and skip any that no longer apply):
 
 - Its trivial issues — never fixed inside the loop, by design.
@@ -251,13 +295,15 @@ each in the current file and skip any that no longer apply):
   consequential leftovers.
 
 `needs user decision` questions and `requires user judgment` issues are **never** sent to the
-finalize agent as issues to fix. They are sent as a separate **record-only** list, because the
-reviewer raises many of them from outside `## Open Questions` (an inline `TBD`, an
-under-specified section, a fix that would invent design surface). Nothing else ever writes them
-into the plan, so without this step they would exist only in the Phase 6 summary.
+finalize agent as issues to fix. They are sent as a separate **record-only** list: the last
+completed round's `requires user judgment` items, plus its `needs user decision` questions not in
+`recorded`. The reviewer raises many of them from outside `## Open Questions` (an inline `TBD`, an
+under-specified section, a fix that would invent design surface), and without this step they would
+exist only in the Phase 6 summary.
 
-If there is nothing left (the loop stopped clean with no set-aside items), skip this phase
-entirely: there is nothing to finalize or commit.
+If there is nothing left (the loop stopped clean, or every set-aside question is already in
+`recorded` and nothing else is left — as after a question round), skip this phase entirely:
+there is nothing to finalize or commit.
 
 Otherwise, print the items about to be handled, one line each: `section: summary`. Label them e.g.
 `Finalizing X leftover issue(s), recording Y open question(s):`. Then spawn one finalize agent with
@@ -274,13 +320,7 @@ for each) and the record-only list (summary, section, why, plus the proposed fix
 > cannot be resolved without a decision you are not in a position to make, leave it alone and say
 > so rather than guessing.
 >
-> For each **record-only** item, do not resolve it. Make sure the plan's `## Open Questions`
-> section (create it at the end of the plan if it is missing) holds one entry for it. Phrase a
-> `needs user decision` item as the question the user must answer, with one clause on why the code
-> can't settle it. Phrase a `requires user judgment` item as the choice to make: whether to apply
-> the proposed fix. If an existing entry already asks the same thing, leave it as it is rather
-> than adding a duplicate. If the item came from an inline `TBD`/`TODO` marker, keep the marker
-> and point it at the new entry. Skip any record-only item the current plan no longer raises.
+> Follow the record-only instructions from Phase 3 for the record-only list.
 >
 > When done, return a one-line description of each edit you made and the section you touched,
 > plus anything you deliberately left unfixed and why.
@@ -314,8 +354,9 @@ When the loop and the finalize pass are done, output a concise report:
 - **Fixes left for the user** — confirmed issues whose fix was marked `requires user judgment`.
   List each with its section and suggested fix: they are real findings the loop deliberately did
   not apply because the fix would invent design surface the user should choose.
-- **Open questions left for the user**: any open questions the reviewer returned in the
-  `needs user decision` category (the last completed round's are recorded in `## Open Questions` by Phase 5). Call these out explicitly rather
+- **Open questions left for the user**: the `needs user decision` questions still open at the end (the last completed round's
+  set-aside questions; an entry leaves `recorded` when a round resolves it). They are recorded in `## Open Questions`
+  as they arose, the remainder by Phase 5. Call these out explicitly rather
   than burying them among the rest — they are the one thing this skill deliberately does not
   resolve, in the loop or in the finalize pass.
 - **Commits** — the per-round fix commits and the finalize commit (short SHA + subject line), so
@@ -336,7 +377,8 @@ first, and to fix trivial issues in the round they appear.
 2. **Stop conditions (Phase 2).** Drop *round cap*, *oscillation / accretion*, and *growth*: all stop the loop
    while substantive issues are still being raised, which is exactly what this mode is for. Keep:
    - *Clean* and *nothing fixable remains*. The loop runs only while substantive issues
-     exist, and trivials never extend it.
+     exist, and trivials never extend it. The one exception is Phase 2's question round: new
+     `needs user decision` questions get one more round, as in default mode.
    - *Non-convergence*. A substantive set that matches an earlier round's means the next round will
      repeat this one. Without a cap, this and *escalation* are the guards against a loop
      that cannot make progress.
@@ -398,10 +440,15 @@ first, and to fix trivial issues in the round they appear.
    includes the trivials being sent, and the fixer returns one line per issue it was given,
    including any it declined. After the fixer returns, the orchestrator appends every trivial it
    sent to `trivial_ledger`, with the fixer's line. Trivials alone never trigger a fix round;
-   that is the *nothing fixable* stop.
-7. **Finalize (Phase 5).** Same shape as today. In every case, it also gets the last completed
-   round's set-aside items as the record-only list. The issues it fixes depend on why the loop stopped:
-   - *Nothing fixable*: the last round's surviving (post-filter) trivials.
+   that is the *nothing fixable* stop. A question round (Phase 2) also sends its fixer the round's
+   surviving trivials, since a fixer is running anyway, and appends them to the ledger; its no-edit
+   stop is scoped the same way (no record-only edits, whatever trivials it fixed). No severity
+   challenge runs on a question round, since it has no substantive issues.
+7. **Finalize (Phase 5).** Same shape as today. In every case, it also gets Phase 5's record-only list
+   (the last completed round's set-aside items not yet in `recorded`). The issues it fixes depend on why the loop stopped:
+   - *Nothing fixable*: the last round's surviving (post-filter) trivials — none after a no-edit
+     question-round stop, whose fixer already fixed or declined them and ledgered them (as in the
+     reviewer-failure bullet).
    - *Non-convergence*: those trivials plus the unresolved substantive issues.
    - *Escalation*: the surviving trivials plus the round's other unresolved substantive issues.
      The escalated items are not sent: their ledger entry records a deliberate in-round fix or
@@ -444,13 +491,15 @@ the fixer, in either mode.
 - `design-review-loop` and `branch-review-loop` are deliberate near-mirrors. When changing shared
   loop mechanics here (preflight, stop conditions, commit protocol, reviewer/fixer roles, model
   overrides), make the same change in the sibling skill — history shows they drift otherwise.
-- Two mechanics here are **deliberately not mirrored** in `branch-review-loop`: the growth stop
-  condition (interactive mode only; autonomous mode has none) and the plan-size bookkeeping it needs. A plan's own bookkeeping (Files to Modify,
+- Three mechanics here are **deliberately not mirrored** in `branch-review-loop`: the growth stop
+  condition (interactive mode only; autonomous mode has none) and the plan-size bookkeeping it needs,
+  and per-round recording of `needs user decision` questions with the question round (code has no
+  `## Open Questions` for a later reviewer to resolve). A plan's own bookkeeping (Files to Modify,
   step lists, rationale) turns every addition into a fresh consistency obligation a later
   reviewer will find violated, so an unbounded plan review accretes; diff size is not the
   analogous signal for code, where fixes are checked by tests rather than by whether five other
   sections re-enumerate them. The tightened oscillation/accretion rule *is* mirrored.
 - Autonomous mode (`## Autonomous mode`) is a shared loop mechanic: it must stay mirrored in
-  `branch-review-loop`, which differs only in using location for section and phrasing the severity challenge's bar for code (a runtime failure). Never let the
+  `branch-review-loop`, which differs only in using location for section, phrasing the severity challenge's bar for code (a runtime failure), and lacking the question-round carve-outs in items 2 and 6. Never let the
   challenge downgrade a resolved open question or deletion-scale excess — that would undo the
   symmetric-review rule. The `autonomous-design-review-loop` skill is a thin wrapper that enables it.
