@@ -312,12 +312,9 @@ first, and to fix trivial issues in the round they appear.
    > issue's existence, which has been verified. Read the severity definitions in Phase 4 of the
    > file at `<review skill path>`, then read the code at each issue's location on the current
    > branch (`git diff <base>...HEAD` shows what the branch changed). Start from the position that
-   > each issue is trivial. An issue stays substantive only if you can state the concrete failure
-   > it causes: the input or state, and the wrong outcome it leads to (a crash, wrong result, data
-   > loss, security hole, broken build, or an unhandled case real use reaches).
-   > Downgrade it when that failure is hypothetical, needs input the code cannot receive, or when
-   > the issue is really about style, naming, consistency, or hardening that changes no outcome.
-   > You may downgrade, never upgrade or drop. Do not edit anything and do not spawn agents.
+   > each issue is trivial. An issue stays substantive only if it meets that Phase 4's
+   > substantive bar: you can state the concrete failure yourself, not just repeat the reviewer's
+   > `why`. You may downgrade, never upgrade or drop. Do not edit anything and do not spawn agents.
    >
    > Your report must begin with the exact first line `CHALLENGE REPORT`, followed by one line per
    > issue: `<n> KEEP — <the concrete failure>` or `<n> DOWNGRADE — <why it misses the bar>`.
@@ -397,5 +394,5 @@ first, and to fix trivial issues in the round they appear.
   rather than by whether other sections re-enumerate them. The oscillation/accretion rule *is*
   shared.
 - Autonomous mode (`## Autonomous mode`) is a shared loop mechanic: it must stay mirrored in
-  `design-review-loop`, which differs only in using section for location, phrasing the severity challenge's bar for a plan (an implementer's failure,
-  with resolved open questions and deletion-scale excess always kept), and the question-round carve-outs in its items 2 and 6. The `autonomous-branch-review-loop` skill is a thin wrapper that enables it.
+  `design-review-loop`, which differs only in using section for location, taking the challenge's bar from `design-review`'s Phase 4 (an implementer's failure)
+  and always keeping resolved open questions and deletion-scale excess, and the question-round carve-outs in its items 2 and 6. The `autonomous-branch-review-loop` skill is a thin wrapper that enables it.

@@ -108,16 +108,36 @@ Verifier agents run in the background: launching one returns immediately, and it
 
 Classify each confirmed issue by severity:
 
-- **substantive** — a real bug, logic/race/security/type error, breakage, or missing handling
-  that should be fixed
-- **trivial** — style, naming, formatting, optional polish, or nitpick
+- **substantive** — the issue's `why` names the concrete failure it causes: the input or state
+  and the wrong outcome it leads to (a crash, wrong result, data loss, security hole, broken
+  build, or an unhandled case real use reaches)
+- **trivial** — everything else. That includes an issue whose failure is hypothetical, needs
+  input the code cannot receive, or changes no outcome, and style, naming, formatting,
+  consistency, or hardening without a named failure
+
+Default landing for the Phase 2 categories, applied when no concrete failure can be named (any
+category becomes substantive when its `why` names one):
+
+- Bugs, logic and race errors, missing error handling, type safety holes, stale dependency
+  declarations, security concerns: substantive when the failure is named, which a verified
+  instance normally allows. A purely defensive variant is trivial.
+- Performance: substantive when it names the input scale and the outcome (unbounded growth, a
+  timeout); otherwise trivial.
+- Duplicated patterns, API design issues, project convention violations, suppressed lints:
+  trivial.
+- Documentation: a doc that now describes behavior the diff removed or changed is substantive,
+  because a reader following it fails. Missing docs for new surface and doc wording are trivial.
+- Tests: existing tests the diff breaks (a broken build), new behavior in the silent-failure
+  class (data corruption, auth/permissions, money, migrations, concurrency) left without an
+  automated test, and a `## Manual Verification` entry the diff has moved past are substantive.
+  Other coverage gaps, a manual entry a unit test should own, and test-cost findings are trivial.
 
 Output a concise list of **confirmed issues only**. For each, report:
 
 - `severity`: substantive or trivial
 - `summary`: one line
 - `location`: file and line reference
-- `why`: what you verified that makes it a real problem
+- `why`: what you verified that makes it a real problem; for a substantive issue, the concrete failure
 - `fix`: the suggested fix in one sentence
 
 At the end, note how many candidates were dismissed as false positives (no need to list them individually unless the user asks).
