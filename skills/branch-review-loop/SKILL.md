@@ -389,12 +389,13 @@ first, and to fix trivial issues in the round they appear.
 - `branch-review-loop` and `design-review-loop` are deliberate near-mirrors. When changing shared
   loop mechanics here (preflight, stop conditions, commit protocol, reviewer/fixer roles, model
   overrides), make the same change in the sibling skill — history shows they drift otherwise.
-- `design-review-loop` has two mechanics this skill **deliberately lacks**: a growth stop
-  condition and the plan-size bookkeeping behind it. A plan's own bookkeeping turns every
+- `design-review-loop` has three mechanics this skill **deliberately lacks**: a growth stop
+  condition, the plan-size bookkeeping behind it, and per-round recording of
+  `needs user decision` questions into `## Open Questions` (with its question round). A plan's own bookkeeping turns every
   addition into a fresh consistency obligation a later reviewer finds violated, so plan review
   accretes; diff size is not the analogous signal for code, where fixes are checked by tests
   rather than by whether other sections re-enumerate them. The oscillation/accretion rule *is*
   shared.
 - Autonomous mode (`## Autonomous mode`) is a shared loop mechanic: it must stay mirrored in
-  `design-review-loop`, which differs only in using section for location and phrasing the severity challenge's bar for a plan (an implementer's failure,
-  with resolved open questions and deletion-scale excess always kept). The `autonomous-branch-review-loop` skill is a thin wrapper that enables it.
+  `design-review-loop`, which differs only in using section for location, phrasing the severity challenge's bar for a plan (an implementer's failure,
+  with resolved open questions and deletion-scale excess always kept), and the question-round carve-outs in its items 2 and 6. The `autonomous-branch-review-loop` skill is a thin wrapper that enables it.
