@@ -53,9 +53,7 @@ Strategy`. The plan file is staged in the implementer's own commit. The return r
 **Tree state on `BLOCKED:`.** The orchestrator, not the agent, establishes this, so the report is
 accurate even when the agent misreports. When the implementer's reply begins `BLOCKED:`,
 `implement` runs `git status --short` and appends it to the report. Any edits are left in place,
-not restored, so the user can inspect them, and the report says so and names the files. This is
-the conservative choice: restoring would destroy work, while leaving it costs one stash or
-checkout. Preflight `BLOCKED:` paths touch nothing, so they need no status line.
+not restored, so the user can inspect them, and the report says so and names the files. Preflight `BLOCKED:` paths touch nothing, so they need no status line.
 
 **Consumers.**
 - `branch-review` Phase 2 adds one paragraph mirroring `design-review`'s. It treats the plan's
@@ -82,19 +80,19 @@ checkout. Preflight `BLOCKED:` paths touch nothing, so they need no status line.
 2. `skills/branch-review/SKILL.md`: Phase 1 step 4 last sentence names `## Decisions` alongside
    `## Manual Verification`. Add the settled-decisions paragraph at the top of Phase 2.
 3. `skills/branch-review-loop/SKILL.md:36` and `skills/implement-and-review/SKILL.md:107`:
-   reword "recorded verification decisions" as above.
+   reword "recorded verification decisions" as above. In `implement-and-review`'s final summary
+   bullet for `implement`'s report (lines ~89-93), also add a `Decisions:` item.
 4. `skills/pr/SKILL.md` Phase 3 step 3: add the `## Decisions` clause.
 5. `skills/ship-issue/SKILL.md`: Phase 5 `implement` bullet adds the decisions. In AFK item 7,
    insert the new source after source 2 (`implement`'s `Implementation:` lines), renumber, exclude
-   `Implementation:` lines from the plan-diff source, and update "sources 1-4 in full" and item
-   5's source references to match.
+   `Implementation:` lines from the plan-diff source, change "sources 1-4 in full" to "sources 1-5
+   in full", and change item 5 to pass `pr` "item 7's sources 1-4 and 6". Phase 3 step 1's
+   parenthetical ("implementer commit, checks, manual-verification status") also lists decisions.
 6. `CLAUDE.md`: in the `## Decisions` convention bullet, add that the implementer writes
    `Implementation:` lines and `branch-review` treats entries as settled. In the `/implement`
    bullet, mention the `Decisions:` list and the `BLOCKED:` tree-state line.
-7. `README.md`: update the `/implement` row only if its wording becomes inaccurate (it does not
-   today, so expect no change).
-8. `.claude-plugin/plugin.json` version `1.38.0`, with a `[1.38.0]` entry in `CHANGELOG.md`.
-9. Run `python3 scripts/validate.py` and `python3 -m unittest scripts/test_validate.py`.
+7. `.claude-plugin/plugin.json` version `1.38.0`, with a `[1.38.0]` entry in `CHANGELOG.md`.
+8. Run `python3 scripts/validate.py` and `python3 -m unittest scripts/test_validate.py`.
 
 ## Files to Modify
 
@@ -113,7 +111,7 @@ checkout. Preflight `BLOCKED:` paths touch nothing, so they need no status line.
   which is exactly the semantics required, and the `Implementation:` prefix keeps the lines
   distinguishable.
 - **Restore the tree on `BLOCKED:` vs. leave it.** Leaving it is reversible, while restoring is
-  not. The AFK stash already names the set-aside WIP.
+  not.
 - **`branch-review-loop` fixer recording its own declined fixes in `## Decisions`.** This is out
   of scope. The issue concerns the implementer's channel.
 
@@ -121,7 +119,7 @@ checkout. Preflight `BLOCKED:` paths touch nothing, so they need no status line.
 
 ## Documentation
 
-`CLAUDE.md` (step 6) and `CHANGELOG.md` (step 8). `README.md` describes `/implement` only at a
+`CLAUDE.md` (step 6) and `CHANGELOG.md` (step 7). `README.md` describes `/implement` only at a
 level this change does not contradict.
 
 ## Testing Strategy
