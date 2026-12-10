@@ -50,8 +50,8 @@ Strategy`. The plan file is staged in the implementer's own commit. The return r
 
 **Relay.** `implement` Phase 2's success report adds the `Decisions:` list verbatim.
 
-**Tree state on `BLOCKED:`.** The orchestrator, not the agent, establishes this, so the report is
-accurate even when the agent misreports. When the implementer's reply begins `BLOCKED:`,
+**Tree state on `BLOCKED:`.** The orchestrator, not the agent, reports the uncommitted state
+itself rather than relying on the agent's account of it. When the implementer's reply begins `BLOCKED:`,
 `implement` runs `git status --short` and appends it to the report. Any edits are left in place,
 not restored, so the user can inspect them, and the report says so and names the files. Preflight `BLOCKED:` paths touch nothing, so they need no status line.
 
@@ -66,7 +66,7 @@ not restored, so the user can inspect them, and the report says so and names the
   complete.
 - `ship-issue` Phase 5: `implement`'s outcome includes its `Decisions:` list. AFK item 7 gains a
   source for those `Implementation:` lines, listed in full (they change what was built, so the
-  user reads all of them), and source 5 excludes them so nothing is listed twice.
+  user reads all of them), and the plan-diff source (new source 6) excludes them so nothing is listed twice.
 
 ## Implementation Steps
 
@@ -76,7 +76,12 @@ not restored, so the user can inspect them, and the report says so and names the
      `Decisions:` list.
    - Phase 2 success bullet: add the `Decisions:` list. Failure bullet: when the implementer
      blocked, append `git status --short` output and state that edits were left in place.
-     Phase 2 runs that command, so add a sentence there.
+     Phase 2 runs that command, so add a sentence there. The failure bullet also relays the
+     implementer's `Decisions:` list (or `none`), since `Implementation:` lines already written
+     into the uncommitted plan are otherwise not surfaced.
+   - Qualify "Implement every step in the plan — do not leave partial or stubbed work" (lines
+     67-68) and "could not complete the plan" → `BLOCKED:` (line 92) so both defer to the new
+     bar's recorded departures.
 2. `skills/branch-review/SKILL.md`: Phase 1 step 4 last sentence names `## Decisions` alongside
    `## Manual Verification`. Add the settled-decisions paragraph at the top of Phase 2.
 3. `skills/branch-review-loop/SKILL.md:36` and `skills/implement-and-review/SKILL.md:107`:
@@ -88,6 +93,8 @@ not restored, so the user can inspect them, and the report says so and names the
    `Implementation:` lines from the plan-diff source, change "sources 1-4 in full" to "sources 1-5
    in full", and change item 5 to pass `pr` "item 7's sources 1-4 and 6". Phase 3 step 1's
    parenthetical ("implementer commit, checks, manual-verification status") also lists decisions.
+   Also change `ship-issue/SKILL.md:315-316` "Cap source 5 at 10 lines" and "the full record of
+   source 5" to source 6, and item 5's "with the same cap" refers to source 6.
 6. `CLAUDE.md`: in the `## Decisions` convention bullet, add that the implementer writes
    `Implementation:` lines and `branch-review` treats entries as settled. In the `/implement`
    bullet, mention the `Decisions:` list and the `BLOCKED:` tree-state line.
