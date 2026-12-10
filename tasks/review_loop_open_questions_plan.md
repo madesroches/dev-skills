@@ -103,6 +103,9 @@ per round, Phase 5 records only what is left.
   and a fuzzy-match miss produces a no-edit fixer run, which stops the loop. The residual risk, a
   reviewer inventing a fresh question every round, is the same as inventing new substantive issues.
 
+## Decisions
+- AFK: Manual Verification item 1 now expects round 2 to resolve the question in a fix commit and round 3 to stop as *Clean* (a resolved open question is a substantive finding per `design-review`), not *Nothing fixable*.
+
 ## Testing Strategy
 The repo has no executable behavior beyond `scripts/validate.py`; this change is prompt text.
 `validate.py` and `test_validate.py` cover frontmatter, version/CHANGELOG sync, allowed-tools and the
@@ -114,7 +117,7 @@ visible in the loop's output.
 1. Take a plan with one substantive flaw and a question round 1's reviewer sets aside as `needs user
    decision`, whose answer only becomes available once round 1's fix lands. Run
    `/dev-skills:design-review-loop <plan>`. Expected: round 1 fixes the flaw and records the question
-   in `## Open Questions`; round 2 resolves and removes it; the loop then stops as *Nothing fixable*,
-   with no Phase 5 commit.
+   in `## Open Questions`; round 2 resolves and removes it in a fix commit; round 3 then stops as
+   *Clean*, with no Phase 5 commit.
 2. Run it on a plan whose only issue is an unanswerable question. Expected: one question-only commit,
    one more review round that re-reports it as already recorded, then stop.
