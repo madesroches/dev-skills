@@ -119,8 +119,6 @@ not restored, so the user can inspect them, and the report says so and names the
   distinguishable.
 - **Restore the tree on `BLOCKED:` vs. leave it.** Leaving it is reversible, while restoring is
   not.
-- **`branch-review-loop` fixer recording its own declined fixes in `## Decisions`.** This is out
-  of scope. The issue concerns the implementer's channel.
 
 ## Decisions
 
