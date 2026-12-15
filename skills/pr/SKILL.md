@@ -150,7 +150,7 @@ Update `CHANGELOG.md` with the changes from this branch.
    `--body` or a heredoc): PR bodies contain backticks, quotes, and other shell metacharacters
    that the command-safety checker flags, which stalls on a permission prompt. Mint a unique
    path for the body file:
-   !`mktemp -u /tmp/pr-body.XXXXXX`
+   !`mktemp -u -t pr-body.XXXXXX`
    Write the body to that exact path with the **Write** tool, then:
 ```
 gh pr create --title "<title>" --body-file <body file path>

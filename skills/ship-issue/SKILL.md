@@ -157,7 +157,7 @@ the built-in `/design` refuses model invocation, which stopped the chain at Phas
 7. Mint a unique scratch path for the plan commit message (the issue title may contain quotes or
    other shell metacharacters, so the message is written to a file and committed with `-F` rather
    than passed inline):
-   !`mktemp -u /tmp/ship-issue-plan-commit-msg.XXXXXX`
+   !`mktemp -u -t ship-issue-plan-commit-msg.XXXXXX`
    Use this exact path as `<plan commit msg path>`.
 
 ### Phase 1: Design the plan, then commit it
@@ -247,6 +247,7 @@ Report the whole chain concisely:
 - `implement`'s outcome (implementer commit, checks, manual-verification status, its `Decisions:`
   list — or the blocker it stopped on) and `branch-review-loop`'s outcome (convergence status, the
   loop's finalize commit).
+- If either review loop reported that verification ran in-line (no subagents available), repeat that note.
 - The PR URL, or the phase at which the chain stopped and why.
 - AFK mode only: `babysit-pr`'s outcome — CI green, or the stop it ended on and any check still red.
 
@@ -317,6 +318,9 @@ makes", "no per-skill deviation").
    List sources 1-5 in full (the `Implementation:` lines change what was built, so the user reads
    all of them). Cap source 6 at 10 lines; if entries were cut, end with a pointer to
    the plan's `## Decisions` section, the only place the full record of source 6 lives.
+8. **Never merge.** The chain never merges a PR, enables auto-merge, or approves one; merging
+   happens only when the user asks, and in this plugin only through `ship-batch`'s
+   `merge`/`merge-pr`.
 
 ## Plan mode
 

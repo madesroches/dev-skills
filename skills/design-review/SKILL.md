@@ -85,7 +85,9 @@ For each candidate, write a one-line summary and note which plan section is invo
 
 ### Phase 3: Verify candidates (parallel)
 
-Launch verification agents in parallel using the Task tool with `subagent_type: "Explore"`.
+Launch verification agents in parallel using the Task tool with `subagent_type: "Explore"`. If the
+`Task` tool is unavailable, verify each candidate yourself against the same checklist and end the
+Phase 4 report with the line `Verification ran in-line: no subagents available.`
 
 **Grouping strategy:**
 - Group candidates that relate to the same area of the codebase into a single agent

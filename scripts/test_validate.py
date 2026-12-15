@@ -7,7 +7,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from validate import MODEL_TIERS_DECLARATION as DECL  # noqa: E402
-from validate import check_model_tiers  # noqa: E402
+from validate import check_model_tiers, check_tmp_paths  # noqa: E402
 
 FM = "---\nname: x\ndescription: d\nargument-hint: a\nallowed-tools: Read\n---\n"
 
@@ -74,6 +74,24 @@ class CheckModelTiers(unittest.TestCase):
         problems = check_model_tiers("x", text)
         self.assertEqual(len(problems), 1)
         self.assertIn(f"x:{expected}:", problems[0])
+
+
+class CheckTmpPaths(unittest.TestCase):
+    def test_bare_hardcoded_tmp_fails_with_line(self):
+        text = "a\n!`mktemp -u /tmp/x.XXXXXX`\n"
+        problems = check_tmp_paths("x", text)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("x:2:", problems[0])
+
+    def test_quoted_hardcoded_tmp_fails(self):
+        problems = check_tmp_paths("x", 'run mktemp -u "/tmp/x.XXXXXX" now')
+        self.assertEqual(len(problems), 1)
+
+    def test_t_form_passes(self):
+        self.assertEqual(check_tmp_paths("x", "!`mktemp -u -t x.XXXXXX`"), [])
+
+    def test_prose_without_mktemp_passes(self):
+        self.assertEqual(check_tmp_paths("x", "a fixed name under /tmp/ collides"), [])
 
 
 if __name__ == "__main__":

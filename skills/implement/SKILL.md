@@ -54,8 +54,8 @@ values for another alias (`sonnet`, `opus`, `haiku`, `fable`) here.
    `git add -A`, so nothing sweeps in silently. Run as two separate calls:
    `git add <file> [<file> ...]`, then `git commit -m "implement: baseline"`.
 6. Generate a unique scratch path for the implementer's commit message (a fixed name under
-   `/tmp` would collide across concurrent invocations):
-   !`mktemp -u /tmp/implement-impl-commit-msg.XXXXXX`
+   the temp directory would collide across concurrent invocations):
+   !`mktemp -u -t implement-impl-commit-msg.XXXXXX`
    Use this exact path as `<impl commit msg path>`.
 
 ### Phase 1: Implement (`{{coding}}` agent)

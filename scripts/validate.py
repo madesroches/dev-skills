@@ -23,6 +23,8 @@ Exits non-zero and prints one line per problem found. Checks:
    carry the canonical model-tier declaration byte-for-byte (and vice versa);
    model names (sonnet, opus, haiku, fable) may appear only in that declaration;
    unknown `{{...}}` tokens are rejected.
+8. Scratch paths: a `mktemp` invocation whose template starts with a literal
+   `/tmp/` is rejected; use `mktemp -u -t name.XXXXXX` (honours $TMPDIR).
 """
 
 import json
@@ -73,6 +75,20 @@ def check_model_tiers(rel, text):
         for tok in re.findall(r"\{\{[^}]*\}\}", line):
             if tok not in TIER_PLACEHOLDERS:
                 problems.append(f"{rel}:{lineno}: unknown placeholder token {tok}")
+    return problems
+
+
+TMP_PATH = re.compile(r"mktemp[^\n`]*[\s\"']/tmp/")
+
+
+def check_tmp_paths(rel, text):
+    """Return problem strings for hardcoded /tmp mktemp templates (pure; check 8)."""
+    problems = []
+    for lineno, line in enumerate(text.splitlines(), 1):
+        if TMP_PATH.search(line):
+            problems.append(
+                f"{rel}:{lineno}: mktemp template hardcodes /tmp/; use `mktemp -u -t name.XXXXXX`"
+            )
     return problems
 
 
@@ -128,6 +144,8 @@ def check_skills():
             err(f"{rel}: frontmatter name '{fields['name']}' != directory '{dirname}'")
         skill_names.append(dirname)
         for problem in check_model_tiers(rel, text):
+            err(problem)
+        for problem in check_tmp_paths(rel, text):
             err(problem)
 
         allowed = fields.get("allowed-tools", "")

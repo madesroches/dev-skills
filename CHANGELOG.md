@@ -2,6 +2,20 @@
 
 All notable changes to the `dev-skills` plugin are documented in this file.
 
+## [1.39.0] - 2026-12-15
+
+`/ship-batch`: ship a queue of issues one at a time.
+
+- New `ship-batch` skill runs `ship-auto` per issue (labelled queue or explicit list), syncing the
+  base branch between issues, guarding disk space, optionally merging each PR via `babysit-pr`
+  (`merge`, `merge-pr N`), pruning merged branches, filing follow-ups, and printing one report.
+- `ship-issue`'s AFK mode states the chain never merges, enables auto-merge, or approves a PR.
+- Scratch paths use `mktemp -t` (honours `$TMPDIR`) instead of hardcoded `/tmp`; `validate.py`
+  gains check 8 to reject hardcoded `/tmp/` in `mktemp` templates.
+- `branch-review` and `design-review` say so when verification ran in-line without subagents; the
+  review loops and `ship-issue` relay it.
+- `babysit-pr`'s conflict resolver keeps both entries added under the same changelog heading.
+
 ## [1.38.0] - 2026-12-09
 
 The implementer has a channel back to the plan.

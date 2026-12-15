@@ -86,9 +86,9 @@ keeps the cross-round bookkeeping; the reviewer never sees it.
    !`echo "$(dirname "$CLAUDE_SKILL_DIR")/branch-review/SKILL.md"`
    Use this absolute path wherever the reviewer prompt below says `<review skill path>`.
 5. Generate a unique path for the round commit-message scratch file. The Write tool requires an
-   absolute path, but a fixed name under `/tmp` collides if the user runs this loop on another
+   absolute path, but a fixed name in the temp directory collides if the user runs this loop on another
    branch or worktree at the same time — so mint one per invocation:
-   !`mktemp -u /tmp/branch-review-loop-commit-msg.XXXXXX`
+   !`mktemp -u -t branch-review-loop-commit-msg.XXXXXX`
    Use this exact path as `<commit msg path>` everywhere Phases 4 and 5 below reference it —
    each commit overwrites it, which is fine since commits are made one at a time.
 6. Initialize round counter `N = 0`, an empty `history` of substantive issue summaries per round,
@@ -127,6 +127,7 @@ the findings or context from previous rounds.
 > `FINAL REPORT`, sent once, after every verification agent has returned.
 >
 > If there are no confirmed issues, the report is `FINAL REPORT` followed by `NO ISSUES` on the next line.
+> If verification ran without subagents, the line `Verification ran in-line: no subagents available.` follows `NO ISSUES` (or the issue list).
 
 Act on the current reviewer's message whose first line is `FINAL REPORT` (markdown emphasis, heading markup, and
 a trailing colon are tolerated) as soon as it arrives — do not wait for the reviewer's completion notification,
@@ -265,7 +266,8 @@ When the loop and the finalize pass are done, output a concise report:
   non-convergence / oscillation-accretion / reviewer failure).
   On reviewer failure, also state whether no review completed (round 1) or the last fix round
   went unreviewed, and list any stray earlier-round `FINAL REPORT` that was set aside.
-- **Rounds run** — `N`, with a one-line note per round on what was found and fixed.
+- **Rounds run** — `N`, with a one-line note per round on what was found and fixed. If any round's
+  `FINAL REPORT` ended with `Verification ran in-line: no subagents available.`, say so.
 - **Finalize pass** — what it cleared, or that there was nothing left to finalize. If it was
   handed unresolved *substantive* issues (an accretion, cap, or non-convergence stop), say so
   plainly — those were real findings closed by an unreviewed pass.

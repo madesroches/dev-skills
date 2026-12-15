@@ -20,6 +20,7 @@ Development workflow skills for Claude Code: PR creation, design planning, and c
 | `/autonomous-branch-review-loop` | `/branch-review-loop` with no round cap, each substantive finding's severity challenged, and trivial issues fixed in the round they appear |
 | `/autonomous-design-review-loop` | `/design-review-loop` with no round cap, each substantive finding's severity challenged, and trivial issues fixed in the round they appear |
 | `/ship-auto` | `/ship-issue` (issue or plan path) for an away-from-keyboard user: never prompts, takes recorded defaults, and reports the decisions it took, then babysits the PR's CI |
+| `/ship-batch` | `/ship-auto` over a queue of issues (or a label), one at a time: syncs the base branch between issues, guards disk space, optionally merges each PR once CI passes, and prints one combined report |
 
 ## Conventions
 
@@ -43,7 +44,8 @@ confirmed ones, classified by severity. The loop skills (`/design-review-loop`,
 fresh reviewer each round, then close out whatever the loop left behind — trivial issues and any
 still-open findings — in a final unreviewed pass. The composite skills chain the others via direct
 `Skill` invocations: `/implement-and-review` = `implement` + `branch-review-loop` (strong-tier reviewer), and
-`/ship-issue` = `design` → `design-review-loop` → `implement` → `branch-review-loop` → `pr`. The autonomous variants
+`/ship-issue` = `design` → `design-review-loop` → `implement` → `branch-review-loop` → `pr`, and
+`/ship-batch` is a thin orchestrator that runs `/ship-auto` over a queue of issues. The autonomous variants
 (`/autonomous-branch-review-loop`, `/autonomous-design-review-loop`, `/ship-auto`) are thin wrappers that
 invoke the base skill with an "autonomous mode" or "AFK mode" argument, whose behavior lives in the base skill.
 Nothing is restated, so a change to any skill is inherited by everything built on it.

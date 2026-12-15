@@ -1,0 +1,142 @@
+---
+name: ship-batch
+description: Run ship-auto over a queue of GitHub issues one at a time, syncing the base branch between them, optionally merging each PR, and report everything at the end
+argument-hint: "<issue ...> | label NAME [— merge] [— merge-pr N ...] [— cleanup \"<cmd>\"] [— prune branches] [— file follow-ups] [— push]"
+allowed-tools: Skill, AskUserQuestion, Bash(git *), Bash(gh *), Bash(df *), Bash(mktemp *), Bash(sleep *), Read, Write
+---
+
+# Ship Batch — A Queue of Issues, One at a Time
+
+Run `dev-skills:ship-auto` over the issues in `$ARGUMENTS`, one after another, and handle only what
+happens *between* issues: syncing the base branch, a disk-space guard, an optional merge queue, and
+one combined report. All per-issue behavior lives in `ship-auto` and the skills it chains.
+
+It prompts only at launch (the batch-settings dialog in Phase 0, plus any permission approval for
+saving those settings), and never again during the batch.
+
+Each issue runs by invoking `dev-skills:ship-auto` via the `Skill` tool **in this session**, so the
+stages keep the main session's ability to start subagents. The cost is context growth: keep only the
+fixed per-issue record below, and warn the user (without stopping) when the queue exceeds 10 issues
+that short batches work best.
+
+## Arguments
+
+- Issue numbers/URLs, in order; or `label NAME` — every open issue with that label, oldest first
+  (`gh issue list --state open --label NAME --search "sort:created-asc" --json number,title,url,closedByPullRequestsReferences --limit 200`).
+- `merge` — after each shipped PR, merge it before starting the next issue. Pre-selects the merge
+  option in the launch dialog.
+- `merge-pr N` (repeatable) — existing PRs to merge at the first merge-queue drain. Argument-only.
+- `cleanup "<cmd>"` — a command it may run when disk is low (pre-selects it in the launch dialog).
+  It runs through the normal permission layer; tell the user up front that an unattended run needs
+  it pre-allowed.
+- `prune branches` — delete local branches of PRs confirmed `MERGED`.
+- `file follow-ups` — open the follow-ups (Phase 1 step 6) as new issues.
+- A push instruction is passed through to every `ship-auto` call unchanged. If the invocation
+  carries none, remind the user once, up front and without pausing, that the final push may be gated
+  by the permission layer and that re-invoking with an explicit push instruction makes the run fully
+  autonomous.
+
+## Process
+
+### Phase 0: Preflight
+
+1. Resolve `<base>` exactly as `dev-skills:ship-issue` Phase 0 step 3 does.
+2. **Batch settings.** Read the saved settings from the per-repo, untracked file
+   `$(git rev-parse --path-format=absolute --git-common-dir)/dev-skills/ship-batch.json` (keys
+   `merge`: `none`|`each`, `cleanup`: command string or null); a missing or unparseable file means
+   no saved defaults. Ask one `AskUserQuestion` with two questions:
+   - *Merges*: no merging; or merge each shipped PR once CI passes — the remembered choice listed
+     first and labeled as the saved default.
+   - *Cleanup command*: the remembered or passed command when one exists (labeled saved default);
+     "No cleanup command"; and, when no command is saved or passed, "Enter a command" — its
+     description tells the user to type the command as their own free-text answer — so there are
+     always at least 2 options. Choosing "Enter a command" without typing a command means "No
+     cleanup command" (saved as `cleanup: null`); never ask a second time.
+
+   Command-line `merge` / `cleanup "<cmd>"` pre-select the matching option instead of the saved
+   value, but the dialog still runs. After the answers, resolve the settings path with that
+   `git rev-parse` call via Bash (Write does not expand `$(...)`) and write the chosen values back
+   with Write; a write under `.git/` may cost a permission approval at launch. The answers replace
+   the flags for the rest of the run.
+3. Require a clean tree (`git status --short`); if dirty, stop — a batch never stashes the user's
+   own WIP.
+4. Run the disk check (below).
+5. Resolve the queue (issue list or label query; an empty queue stops). Skip and report each issue
+   that has an open linked PR (`closedByPullRequestsReferences`, from the label query or
+   `gh issue view <n> --json closedByPullRequestsReferences`). For each `merge-pr N`,
+   `gh pr view N --json state,headRefName,url`; a non-`OPEN` one is recorded and dropped.
+6. Print the queue, the flags, the cleanup pre-allow note if a cleanup command was chosen in the
+   dialog, and the push reminder if no push instruction was given. Mint `<body path>` with
+   !`mktemp -u -t ship-batch-body.XXXXXX` and `<title path>` with
+   !`mktemp -u -t ship-batch-title.XXXXXX` (both used only by `file follow-ups`).
+
+**Disk check** (Phase 0 and before every issue): `df -Pk .`, read the use% and available KB. Low
+means use ≥ 90% or available < 10 GiB. When low: if a cleanup command was chosen and has not yet run
+for this check, run it once and re-check; if still low (or no cleanup command), stop the batch with
+outcome **low disk**, reporting the numbers. Record any cleanup run in the report.
+
+### Phase 1: Per issue, in order
+
+1. **Clean tree.** If the tree is dirty (a previous run left changes),
+   `git stash push -u -m "ship-batch: left after #<prev>"` and record the stash name. This runs
+   before every `gh pr checkout`, every `dev-skills:babysit-pr` call (which requires a clean tree),
+   every sync, and the Phase 2 `prune branches` checkout of `<base>`.
+2. **Merge-queue drain** (only with `merge`/`merge-pr`): see below.
+3. **Disk check.**
+4. **Sync.** `git checkout <base>`, `git fetch origin <base>`, `git merge --ff-only origin/<base>`.
+   If the fast-forward fails (local `<base>` diverged), stop the batch — never reset the user's
+   `<base>`.
+5. **Ship.** Invoke `dev-skills:ship-auto` via the `Skill` tool with `<issue>` plus any push
+   instruction.
+6. **Record**, from `ship-auto`'s final summary: issue, PR URL (or the phase it stopped at and why),
+   `babysit-pr`'s CI outcome, the **Decisions taken** list, any in-line-verification note
+   (`Verification ran in-line: no subagents available.`) in `ship-auto`'s summary, and the
+   follow-ups: the entries in `ship-auto`'s **Decisions taken** list that report a finding left
+   unfixed or an escalated item. Excluded: `AFK:` lines, `Implementation:` lines, preflight
+   defaults, `pr` defaults, and findings a finalize pass closed. A stopped issue is recorded and the
+   batch moves on. With `merge`, an opened PR joins the merge queue.
+7. **Continue.** After recording each issue (and after each merge-queue drain), go straight on to
+   the next issue or Phase 2 **in the same turn** — a `ship-auto` final summary is a record to keep,
+   never a reason to stop or wait.
+
+**Merge queue.** Drained before each issue's sync and once after the last issue. For each queued PR,
+in order:
+
+1. Clean-tree stash (step 1 above, recorded like the others), then `gh pr checkout <N>`; invoke
+   `dev-skills:babysit-pr` via the `Skill` tool with the PR URL — it rebases onto the moved base
+   (its resolver handles conflicts) and waits for CI.
+2. If babysit's outcome is **green**, read `gh pr view <N> --json state,mergeStateStatus`; while
+   `mergeStateStatus` is `UNKNOWN`, re-read it up to 5 times, pausing with a separate `sleep 10`
+   call between `gh pr view` reads. If it then reads `BEHIND`/`DIRTY`, run `babysit-pr` once more
+   and re-check. Merge only when `state` is `OPEN` and `mergeStateStatus` is `CLEAN`:
+   `gh pr merge <N> --squash`. Otherwise leave the PR open and record why (babysit outcome or merge
+   state). A PR that did not merge is not retried in a later drain.
+3. Record the merge state. Never `--admin`, never `--auto`, never `--delete-branch` (pruning is the
+   opt-in below).
+
+### Phase 2: Wrap-up
+
+- `prune branches`: for each PR this batch shipped or merged, after checking out `<base>`, if
+  `gh pr view <N> --json state,headRefName,headRefOid` is `MERGED` and `git rev-parse <headRefName>`
+  equals `headRefOid`, run `git branch -D <headRefName>` (squash merges defeat `-d`). Any other
+  state, or a differing local tip, keeps the branch and lists it as a leftover.
+- `file follow-ups`: for each recorded follow-up, write the item's summary line to `<title path>`
+  and a body (follow-up text plus "Raised while shipping #<issue> in <PR URL>") to `<body path>`
+  with Write, and run
+  `gh api repos/{owner}/{repo}/issues -F title=@<title path> -F body=@<body path>` (the title never
+  goes on the command line: summaries can contain backticks/`$`). Without the flag, follow-ups are
+  only listed.
+
+### Phase 3: Report
+
+One table: issue | PR | CI | merge state (`merged`, `open: <why>`, `—` when merging was not
+requested, `not shipped: <phase/why>`). Below it: any in-line-verification notes, by PR; each run's
+**Decisions taken**, grouped by PR; then leftovers — PRs still open, local branches left behind
+(`git branch` entries for this batch's PRs not pruned), stashes the batch made, follow-ups (with
+issue URLs if filed), cleanup runs, and the stop reason if the batch ended early. The report is also
+emitted when the batch stops early.
+
+## Notes
+
+- This skill holds no per-issue logic and spawns no agents of its own.
+- It is the only skill in this plugin that merges a PR, and only on `merge`/`merge-pr`.
