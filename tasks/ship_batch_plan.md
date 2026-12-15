@@ -94,12 +94,16 @@ keep batches short (it warns above 10 issues, without stopping).
   5. **Ship.** Invoke `dev-skills:ship-auto` via the `Skill` tool with `<issue>` plus any push
      instruction.
   6. **Record**, from `ship-auto`'s final summary: issue, PR URL (or the phase it stopped at and
-     why), `babysit-pr`'s CI outcome, the **Decisions taken** list, and the follow-ups: the entries in
+     why), `babysit-pr`'s CI outcome, the **Decisions taken** list, any in-line-verification note
+     (fix 3) in `ship-auto`'s summary, and the follow-ups: the entries in
      `ship-auto`'s **Decisions taken** list that report a finding left unfixed or an escalated item.
      Excluded: `AFK:` lines, `Implementation:` lines, preflight defaults, `pr` defaults, and
      findings a finalize pass closed.
      A stopped issue is recorded and the batch moves on. With `merge`, an opened PR joins the merge
      queue.
+  7. **Continue.** After recording each issue (and after each merge-queue drain), go straight on to
+     the next issue or Phase 2 **in the same turn** — a `ship-auto` final summary is a record to keep,
+     never a reason to stop or wait.
 - *Merge queue.* Drained before each issue's sync and once after the last issue (after the same clean-tree stash). For each queued PR,
   in order:
   1. `gh pr checkout <N>`; invoke `dev-skills:babysit-pr` via the `Skill` tool with the PR URL — it
@@ -120,7 +124,7 @@ keep batches short (it warns above 10 issues, without stopping).
     (the title never goes on the command line: summaries can contain backticks/`$`). Without the flag, follow-ups are
     only listed.
 - *Phase 3 — report.* One table: issue | PR | CI | merge state (`merged`, `open: <why>`, `—` when
-  merging was not requested, `not shipped: <phase/why>`). Below it: each run's **Decisions taken**,
+  merging was not requested, `not shipped: <phase/why>`). Below it: any in-line-verification notes, by PR; each run's **Decisions taken**,
   grouped by PR; then leftovers — PRs still open, local branches left behind (`git branch` entries
   for this batch's PRs not pruned), stashes the batch made, follow-ups (with issue URLs if filed),
   cleanup runs, and the stop reason if the batch ended early. The report is also emitted when the
@@ -139,7 +143,8 @@ keep batches short (it warns above 10 issues, without stopping).
    checklist and end the Phase 4 report with the line `Verification ran in-line: no subagents
    available.` This leaves the Phase 4 contract and the loops' `FINAL REPORT` first line untouched.
    Both loop skills (kept mirrored, identical wording) state in their final summary when any
-   round's `FINAL REPORT` ended with that line.
+   round's `FINAL REPORT` ended with that line, and `ship-issue`'s Phase 5 summary repeats that
+   note.
 4. **CHANGELOG conflicts.** In `babysit-pr`'s conflict-resolver paragraph, one sentence: two entries
    added under the same changelog heading are both kept (the common case when queued PRs merge).
 5. **Guard the `/tmp` fix.** Add validate.py check 8: a `mktemp` invocation in a skill body whose
@@ -156,7 +161,8 @@ keep batches short (it warns above 10 issues, without stopping).
 4. `skills/ship-issue/SKILL.md`: fix 1 (new AFK-mode item; renumber nothing that other items
    reference — append it as item 8).
 5. `skills/branch-review/SKILL.md`, `skills/design-review/SKILL.md`,
-   `skills/branch-review-loop/SKILL.md`, `skills/design-review-loop/SKILL.md`: fix 3.
+   `skills/branch-review-loop/SKILL.md`, `skills/design-review-loop/SKILL.md`,
+   `skills/ship-issue/SKILL.md`: fix 3.
 6. `skills/babysit-pr/SKILL.md`: fix 4.
 7. Create `skills/ship-batch/SKILL.md` per Design.
 8. `README.md`: add the `/ship-batch` table row after `/ship-auto`, and mention it in "How the
