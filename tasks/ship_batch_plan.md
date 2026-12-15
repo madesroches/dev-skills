@@ -45,13 +45,13 @@ no tier declaration.
 
 **Arguments.**
 - Issue numbers/URLs, in order; or `label NAME` — every open issue with that label, oldest first
-  (`gh issue list --state open --label NAME --json number,title,url --limit 200`).
+  (`gh issue list --state open --label NAME --search "sort:created-asc" --json number,title,url --limit 200`).
 - `merge` — after each shipped PR, merge it before starting the next issue.
 - `merge-pr N` (repeatable) — existing PRs to merge at the first merge-queue drain.
 - `cleanup "<cmd>"` — a command it may run when disk is low. It runs through the normal permission
   layer; the skill tells the user up front that an unattended run needs it pre-allowed.
 - `prune branches` — delete local branches of PRs confirmed `MERGED`.
-- `file follow-ups` — open follow-ups the runs raised as new issues.
+- `file follow-ups` — open the follow-ups (the leftovers `ship-issue` reports as left for the user) as new issues.
 - A push instruction is passed through to every `ship-auto` call unchanged (same reminder rule as
   `ship-issue`'s Autonomous push section).
 
@@ -73,19 +73,23 @@ keep batches short (it warns above 10 issues, without stopping).
   check, run it once and re-check; if still low (or no `cleanup`), stop the batch with outcome
   **low disk**, reporting the numbers. Running the cleanup is recorded in the report.
 - *Phase 1 — per issue*, in order:
-  1. **Merge-queue drain** (only with `merge`/`merge-pr`): see below.
-  2. **Disk check.**
-  3. **Sync.** If the tree is dirty (a previous run left changes), `git stash push -u -m
-     "ship-batch: left after #<prev>"` and record the stash name. Then `git checkout <base>`,
+  1. **Clean tree.** If the tree is dirty (a previous run left changes), `git stash push -u -m
+     "ship-batch: left after #<prev>"` and record the stash name. This runs before anything that
+     checks out a PR branch or calls `babysit-pr` (which requires a clean tree).
+  2. **Merge-queue drain** (only with `merge`/`merge-pr`): see below.
+  3. **Disk check.**
+  4. **Sync.** `git checkout <base>`,
      `git fetch origin <base>`, `git merge --ff-only origin/<base>`. If the fast-forward fails
      (local `<base>` diverged), stop the batch — never reset the user's `<base>`.
-  4. **Ship.** Invoke `dev-skills:ship-auto` via the `Skill` tool with `<issue>` plus any push
+  5. **Ship.** Invoke `dev-skills:ship-auto` via the `Skill` tool with `<issue>` plus any push
      instruction.
-  5. **Record**, from `ship-auto`'s final summary: issue, PR URL (or the phase it stopped at and
-     why), `babysit-pr`'s CI outcome, the **Decisions taken** list, and any follow-ups it suggested.
+  6. **Record**, from `ship-auto`'s final summary: issue, PR URL (or the phase it stopped at and
+     why), `babysit-pr`'s CI outcome, the **Decisions taken** list, and the follow-ups: the items
+     `ship-issue`'s Phase 5 reports as left for the user (remaining issues, `needs user decision`
+     open questions, `requires user judgment` fixes).
      A stopped issue is recorded and the batch moves on. With `merge`, an opened PR joins the merge
      queue.
-- *Merge queue.* Drained before each issue's sync and once after the last issue. For each queued PR,
+- *Merge queue.* Drained before each issue's sync and once after the last issue (after the same clean-tree stash). For each queued PR,
   in order:
   1. `gh pr checkout <N>`; invoke `dev-skills:babysit-pr` via the `Skill` tool with the PR URL — it
      rebases onto the moved base (its resolver handles conflicts) and waits for CI.
@@ -96,12 +100,12 @@ keep batches short (it warns above 10 issues, without stopping).
   3. Record the merge state. Never `--admin`, never `--auto`, never `--delete-branch` (pruning is
      the opt-in below).
 - *Phase 2 — wrap-up.*
-  - `prune branches`: for each PR this batch shipped or merged, if `gh pr view <N> --json state` is
+  - `prune branches`: for each PR this batch shipped or merged, if `gh pr view <N> --json state,headRefName` is
     `MERGED`, `git branch -D <headRefName>` (squash merges defeat `-d`), after checking out `<base>`.
     Any other state keeps the branch.
   - `file follow-ups`: for each recorded follow-up, write a body (follow-up text plus "Raised while
     shipping #<issue> in <PR URL>") to `<body path>` with Write and run
-    `gh issue create --title "<title>" --body-file <body path>`. Without the flag, follow-ups are
+    `gh issue create --title "<title>" --body-file <body path>`, the title being the item's summary line. Without the flag, follow-ups are
     only listed.
 - *Phase 3 — report.* One table: issue | PR | CI | merge state (`merged`, `open: <why>`, `—` when
   merging was not requested, `not shipped: <phase/why>`). Below it: each run's **Decisions taken**,
@@ -122,22 +126,25 @@ keep batches short (it warns above 10 issues, without stopping).
    one sentence: if the `Task` tool is unavailable, verify each candidate yourself against the same
    checklist and end the Phase 4 report with the line `Verification ran in-line: no subagents
    available.` This leaves the Phase 4 contract and the loops' `FINAL REPORT` first line untouched.
+   Both loop skills (kept mirrored, identical wording) state in their final summary when any
+   round's `FINAL REPORT` ended with that line.
 4. **CHANGELOG conflicts.** In `babysit-pr`'s conflict-resolver paragraph, one sentence: two entries
    added under the same changelog heading are both kept (the common case when queued PRs merge).
 5. **Guard the `/tmp` fix.** Add validate.py check 8: a `mktemp` invocation in a skill body whose
-   template starts with a literal `/tmp/` is rejected. Implemented as a pure function
+   template starts with a literal `/tmp/` (bare or quoted) is rejected. Implemented as a pure function
    `check_tmp_paths(rel, text)` (same shape as `check_model_tiers`) so it is unit-testable.
 
 ## Implementation Steps
-1. `scripts/validate.py`: add `check_tmp_paths` (regex `mktemp[^\n`]*\s/tmp/`), call it from
+1. `scripts/validate.py`: add `check_tmp_paths` (regex `mktemp[^\n`]*[\s"']/tmp/`), call it from
    `check_skills`, document it as check 8 in the module docstring.
-2. `scripts/test_validate.py`: tests for `check_tmp_paths` — hardcoded `/tmp/` fails with the line
+2. `scripts/test_validate.py`: tests for `check_tmp_paths` — hardcoded `/tmp/` (bare and quoted, `"/tmp/x.XXXXXX"`) fails with the line
    number; `"${TMPDIR:-/tmp}/x.XXXXXX"` passes; prose mentioning `/tmp` without `mktemp` passes.
 3. The six skills: apply fix 2 (`babysit-pr`, `pr`, `branch-review-loop`, `design-review-loop`,
    `implement`, `ship-issue`). Run validate.py: check 8 must now pass.
 4. `skills/ship-issue/SKILL.md`: fix 1 (new AFK-mode item; renumber nothing that other items
    reference — append it as item 8).
-5. `skills/branch-review/SKILL.md`, `skills/design-review/SKILL.md`: fix 3.
+5. `skills/branch-review/SKILL.md`, `skills/design-review/SKILL.md`,
+   `skills/branch-review-loop/SKILL.md`, `skills/design-review-loop/SKILL.md`: fix 3.
 6. `skills/babysit-pr/SKILL.md`: fix 4.
 7. Create `skills/ship-batch/SKILL.md` per Design.
 8. `README.md`: add the `/ship-batch` table row after `/ship-auto`, and mention it in "How the
@@ -145,7 +152,8 @@ keep batches short (it warns above 10 issues, without stopping).
 9. `CLAUDE.md`: "fourteen" → "fifteen", add `/ship-batch` to the list, add the architecture-tree
    line, and a Key Conventions bullet: `ship-batch` runs `ship-auto` in the main session per issue
    (option (a)), only it merges, and only on `merge`/`merge-pr`. Mention check 8 in the
-   `validate.py` sentence.
+   `validate.py` sentence, and in the `babysit-pr` bullet add "and by ship-batch's merge queue"
+   after "ship-issue's AFK mode after pr".
 10. `.claude-plugin/plugin.json` → `1.39.0`, description adds "ship-batch queues";
     `.claude-plugin/marketplace.json` description identical.
 11. `CHANGELOG.md`: `## [1.39.0] - <date>` entry.
