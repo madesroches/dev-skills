@@ -40,12 +40,12 @@ Frontmatter:
 - `argument-hint: "<issue ...> | label NAME [— merge] [— merge-pr N ...] [— cleanup \"<cmd>\"] [— prune branches] [— file follow-ups] [— push]"`
 - `allowed-tools: Skill, AskUserQuestion, Bash(git *), Bash(gh *), Bash(df *), Bash(mktemp *), Bash(sleep *), Read, Write`
 
-It prompts exactly once, at launch (the batch-settings dialog in Phase 0), and never again during the batch. It uses no model-tier placeholder (it spawns no agents of its own), so it carries
+It prompts only at launch (the batch-settings dialog in Phase 0, plus any permission approval for saving those settings), and never again during the batch. It uses no model-tier placeholder (it spawns no agents of its own), so it carries
 no tier declaration.
 
 **Arguments.**
 - Issue numbers/URLs, in order; or `label NAME` — every open issue with that label, oldest first
-  (`gh issue list --state open --label NAME --search "sort:created-asc" --json number,title,url --limit 200`).
+  (`gh issue list --state open --label NAME --search "sort:created-asc" --json number,title,url,closedByPullRequestsReferences --limit 200`).
 - `merge` — after each shipped PR, merge it before starting the next issue. Pre-selects the merge option in the launch dialog.
 - `merge-pr N` (repeatable) — existing PRs to merge at the first merge-queue drain.
 - `cleanup "<cmd>"` — a command it may run when disk is low (pre-selects it in the launch dialog). It runs through the normal permission
@@ -69,10 +69,10 @@ keep batches short (it warns above 10 issues, without stopping).
   passes — the remembered choice listed first and labeled as the saved default) and *Cleanup command*
   (options: the remembered or passed command when one exists, labeled saved default; "No cleanup command"; and, when no command is saved or passed, "Enter a command" — its description tells the user to type the command as their own free-text answer — so there are always at least 2 options). Choosing "Enter a command" without typing a command means "No cleanup command" (saved as `cleanup: null`); the skill never asks a second time. Command-line `merge` / `cleanup "<cmd>"` pre-select
   the matching option instead of the saved value, but the dialog still runs. `merge-pr N` stays
-  argument-only. After the answers, write the chosen values back to the settings file with Write; the answers replace the flags for the rest of
+  argument-only. After the answers, resolve the settings path with that `git rev-parse` call via Bash (Write does not expand `$(...)`) and write the chosen values back with Write; a write under `.git/` may cost a permission approval at launch. The answers replace the flags for the rest of
   the run. Require a clean
   tree (`git status --short`); if dirty, stop — a batch never stashes the user's own WIP. Check disk
-  (below); resolve the queue (issue list or label query; an empty queue stops). For each `merge-pr N`,
+  (below); resolve the queue (issue list or label query; an empty queue stops), skipping and reporting each issue that has an open linked PR (`closedByPullRequestsReferences`, from the label query or `gh issue view <n> --json closedByPullRequestsReferences`, as `triage-issues` does). For each `merge-pr N`,
   `gh pr view N --json state,headRefName,url`; a non-`OPEN` one is recorded and dropped. Print the
   queue, the flags, the cleanup pre-allow note if a cleanup command was chosen in the batch-settings dialog, and the push reminder if no
   push instruction was given. Mint `<body path>` with `` !`mktemp -u -t ship-batch-body.XXXXXX` ``
@@ -202,6 +202,8 @@ keep batches short (it warns above 10 issues, without stopping).
 
 ## Decisions
 - Launch dialog for merges and cleanup, remembered per repo as defaults and re-acknowledged each launch (user call).
+- AFK: settings file stays under `.git/` (untracked, per repo); its path is resolved via Bash before Write, and saving may cost a permission approval at launch.
+- AFK: queue resolution skips and reports issues that already have an open linked PR, instead of re-shipping them.
 - Option (a) is the default and only mode; no per-issue-agent mode is offered.
 - Disk threshold is fixed (≥ 90% used or < 10 GiB free), not configurable — one less flag.
 - The CHANGELOG keep-both note goes in `babysit-pr`'s resolver only, since `ship-batch` merges only
