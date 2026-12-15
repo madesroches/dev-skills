@@ -51,7 +51,7 @@ no tier declaration.
 - `cleanup "<cmd>"` — a command it may run when disk is low (pre-selects it in the launch dialog). It runs through the normal permission
   layer; the skill tells the user up front that an unattended run needs it pre-allowed.
 - `prune branches` — delete local branches of PRs confirmed `MERGED`.
-- `file follow-ups` — open the follow-ups (only what is still unresolved at the end of a run: the review loops' **Remaining issues** and escalated items the autonomous loops leave for the user; never anything under **Decisions taken**) as new issues.
+- `file follow-ups` — open the follow-ups (defined in Phase 1 step 6) as new issues.
 - A push instruction is passed through to every `ship-auto` call unchanged (same reminder rule as
   `ship-issue`'s Autonomous push section).
 
@@ -63,7 +63,7 @@ keep batches short (it warns above 10 issues, without stopping).
 **Process.**
 - *Phase 0 — preflight.* Resolve `<base>` exactly as `ship-issue` Phase 0 step 3. **Batch settings:**
   read saved settings from the per-repo, untracked file
-  `$(git rev-parse --git-common-dir)/dev-skills/ship-batch.json` (keys `merge`: `none`|`each`,
+  `$(git rev-parse --path-format=absolute --git-common-dir)/dev-skills/ship-batch.json` (keys `merge`: `none`|`each`,
   `cleanup`: command string or null); a missing or unparseable file means no saved defaults. Ask one
   `AskUserQuestion` with two questions: *Merges* (options: no merging; merge each shipped PR once CI
   passes — the remembered choice listed first and labeled as the saved default) and *Cleanup command*
@@ -95,10 +95,10 @@ keep batches short (it warns above 10 issues, without stopping).
   5. **Ship.** Invoke `dev-skills:ship-auto` via the `Skill` tool with `<issue>` plus any push
      instruction.
   6. **Record**, from `ship-auto`'s final summary: issue, PR URL (or the phase it stopped at and
-     why), `babysit-pr`'s CI outcome, the **Decisions taken** list, and the follow-ups: only what is
-     still unresolved — the review loops' **Remaining issues** and escalated items the autonomous
-     loops leave for the user. Anything `ship-auto`'s decision pass already resolved into an `AFK:`
-     Decisions line (under **Decisions taken**) is excluded.
+     why), `babysit-pr`'s CI outcome, the **Decisions taken** list, and the follow-ups: the entries in
+     `ship-auto`'s **Decisions taken** list that report a finding left unfixed or an escalated item.
+     Excluded: `AFK:` lines, `Implementation:` lines, preflight defaults, `pr` defaults, and
+     findings a finalize pass closed.
      A stopped issue is recorded and the batch moves on. With `merge`, an opened PR joins the merge
      queue.
 - *Merge queue.* Drained before each issue's sync and once after the last issue (after the same clean-tree stash). For each queued PR,
@@ -186,8 +186,6 @@ keep batches short (it warns above 10 issues, without stopping).
   nesting, so stages run where the main session's fan-out is available; (b) bounds context but silently loses fan-out wherever an agent cannot start
   subagents — exactly the degradation the manual run hit. Context growth is visible and bounded by
   batch length; lost verification is not.
-- **Merge through `babysit-pr` vs. a new rebase step.** `babysit-pr` already rebases, resolves
-  conflicts, and waits for CI; reusing it keeps the logic in one place.
 - **Drain the queue before each issue vs. right after each ship.** Draining before the sync means
   the next issue branches off a base that already contains the merged work, and `merge-pr` PRs use
   the same path with no special case.
@@ -223,5 +221,5 @@ order, missed merge, wrong report) is visible in the run's report and the repo, 
 2. Run `/dev-skills:ship-batch <n1> <n2>` without flags. Expected: two open PRs, merge column `—`,
    no merges, branches kept and listed as leftovers.
 3. Launch `/dev-skills:ship-batch` twice. Expected: the second launch's dialog lists the first
-   launch's answers as defaults, and `$(git rev-parse --git-common-dir)/dev-skills/ship-batch.json`
+   launch's answers as defaults, and `$(git rev-parse --path-format=absolute --git-common-dir)/dev-skills/ship-batch.json`
    holds them.
