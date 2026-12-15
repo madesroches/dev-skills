@@ -38,7 +38,7 @@ scratch files, and a review run that cannot start verification subagents degrade
 
 Frontmatter:
 - `argument-hint: "<issue ...> | label NAME [— merge] [— merge-pr N ...] [— cleanup \"<cmd>\"] [— prune branches] [— file follow-ups] [— push]"`
-- `allowed-tools: Skill, AskUserQuestion, Bash(git *), Bash(gh *), Bash(df *), Bash(mktemp *), Bash(mkdir *), Read, Write`
+- `allowed-tools: Skill, AskUserQuestion, Bash(git *), Bash(gh *), Bash(df *), Bash(mktemp *), Bash(sleep *), Read, Write`
 
 It prompts exactly once, at launch (the batch-settings dialog in Phase 0), and never again during the batch. It uses no model-tier placeholder (it spawns no agents of its own), so it carries
 no tier declaration.
@@ -69,14 +69,13 @@ keep batches short (it warns above 10 issues, without stopping).
   passes — the remembered choice listed first and labeled as the saved default) and *Cleanup command*
   (options: the remembered or passed command when one exists, labeled saved default; "No cleanup command"; and, when no command is saved or passed, "Enter a command" — its description tells the user to type the command as their own free-text answer — so there are always at least 2 options). Command-line `merge` / `cleanup "<cmd>"` pre-select
   the matching option instead of the saved value, but the dialog still runs. `merge-pr N` stays
-  argument-only. After the answers, write the chosen values back to the settings file with Write
-  (`mkdir -p` the `dev-skills/` dir first if needed); the answers replace the flags for the rest of
+  argument-only. After the answers, write the chosen values back to the settings file with Write; the answers replace the flags for the rest of
   the run. Require a clean
   tree (`git status --short`); if dirty, stop — a batch never stashes the user's own WIP. Check disk
   (below); resolve the queue (issue list or label query; an empty queue stops). For each `merge-pr N`,
   `gh pr view N --json state,headRefName,url`; a non-`OPEN` one is recorded and dropped. Print the
   queue, the flags, the cleanup pre-allow note if a cleanup command was chosen in the batch-settings dialog, and the push reminder if no
-  push instruction was given. Mint `<body path>` with `` !`mktemp -u "${TMPDIR:-/tmp}/ship-batch-body.XXXXXX"` ``
+  push instruction was given. Mint `<body path>` with `` !`mktemp -u -t ship-batch-body.XXXXXX` ``
   and `<title path>` with the same pattern (`ship-batch-title.XXXXXX`) (both used only by `file follow-ups`).
 - *Disk check* (Phase 0 and before every issue): `df -Pk .`, read the use% and available KB. Low
   means use ≥ 90% or available < 10 GiB. When low: if `cleanup` was given and not yet run for this
@@ -109,7 +108,7 @@ keep batches short (it warns above 10 issues, without stopping).
   1. Clean-tree stash (step 1 above, recorded like the others), then `gh pr checkout <N>`; invoke `dev-skills:babysit-pr` via the `Skill` tool with the PR URL — it
      rebases onto the moved base (its resolver handles conflicts) and waits for CI.
   2. If babysit's outcome is **green**, read `gh pr view <N> --json state,mergeStateStatus`; while
-     `mergeStateStatus` is `UNKNOWN`, re-read it up to 5 times, ~10 s apart. If it then reads
+     `mergeStateStatus` is `UNKNOWN`, re-read it up to 5 times, pausing with a separate `sleep 10` call between `gh pr view` reads. If it then reads
      `BEHIND`/`DIRTY`, run `babysit-pr` once more and re-check. Merge only when `state` is `OPEN`
      and `mergeStateStatus` is `CLEAN`: `gh pr merge <N> --squash`. Otherwise leave the PR open and record why (babysit outcome or merge state). A PR that did not
      merge is not retried in a later drain.
@@ -137,8 +136,8 @@ keep batches short (it warns above 10 issues, without stopping).
 1. **Never merge (ship-issue AFK mode).** Add an item to `ship-issue`'s `## AFK mode`: the chain
    never merges a PR, enables auto-merge, or approves one; merging happens only when the user asks,
    and in this plugin only through `ship-batch`'s `merge`/`merge-pr`. One sentence, no new mechanics.
-2. **`${TMPDIR:-/tmp}`.** Change each of the six `mktemp -u /tmp/<name>.XXXXXX` lines to
-   `mktemp -u "${TMPDIR:-/tmp}/<name>.XXXXXX"`, and the three prose mentions of "under `/tmp`" to
+2. **`$TMPDIR`.** Change each of the six `mktemp -u /tmp/<name>.XXXXXX` lines to
+   `mktemp -u -t <name>.XXXXXX` (honours `$TMPDIR`, falls back to `/tmp`), and the three prose mentions of "under `/tmp`" to
    "in the temp directory". The `Bash(mktemp *)` allowlist entries still match.
 3. **Say when verification ran without subagents.** In `branch-review` and `design-review` Phase 3,
    one sentence: if the `Task` tool is unavailable, verify each candidate yourself against the same
@@ -159,7 +158,7 @@ keep batches short (it warns above 10 issues, without stopping).
 1. `scripts/validate.py`: add `check_tmp_paths` (regex `mktemp[^\n`]*[\s"']/tmp/`), call it from
    `check_skills`, document it as check 8 in the module docstring.
 2. `scripts/test_validate.py`: tests for `check_tmp_paths` — hardcoded `/tmp/` (bare and quoted, `"/tmp/x.XXXXXX"`) fails with the line
-   number; `"${TMPDIR:-/tmp}/x.XXXXXX"` passes; prose mentioning `/tmp` without `mktemp` passes.
+   number; `mktemp -u -t x.XXXXXX` passes; prose mentioning `/tmp` without `mktemp` passes.
 3. The six skills: apply fix 2 (`babysit-pr`, `pr`, `branch-review-loop`, `design-review-loop`,
    `implement`, `ship-issue`). Run validate.py: check 8 must now pass.
 4. `skills/ship-issue/SKILL.md`: fix 1 (new AFK-mode item; renumber nothing that other items
