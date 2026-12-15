@@ -38,20 +38,20 @@ scratch files, and a review run that cannot start verification subagents degrade
 
 Frontmatter:
 - `argument-hint: "<issue ...> | label NAME [— merge] [— merge-pr N ...] [— cleanup \"<cmd>\"] [— prune branches] [— file follow-ups] [— push]"`
-- `allowed-tools: Skill, Bash(git *), Bash(gh *), Bash(df *), Bash(mktemp *), Read, Write`
+- `allowed-tools: Skill, AskUserQuestion, Bash(git *), Bash(gh *), Bash(df *), Bash(mktemp *), Bash(mkdir *), Read, Write`
 
-It never prompts. It uses no model-tier placeholder (it spawns no agents of its own), so it carries
+It prompts exactly once, at launch (the batch-settings dialog in Phase 0), and never again during the batch. It uses no model-tier placeholder (it spawns no agents of its own), so it carries
 no tier declaration.
 
 **Arguments.**
 - Issue numbers/URLs, in order; or `label NAME` — every open issue with that label, oldest first
   (`gh issue list --state open --label NAME --search "sort:created-asc" --json number,title,url --limit 200`).
-- `merge` — after each shipped PR, merge it before starting the next issue.
+- `merge` — after each shipped PR, merge it before starting the next issue. Pre-selects the merge option in the launch dialog.
 - `merge-pr N` (repeatable) — existing PRs to merge at the first merge-queue drain.
-- `cleanup "<cmd>"` — a command it may run when disk is low. It runs through the normal permission
+- `cleanup "<cmd>"` — a command it may run when disk is low (pre-selects it in the launch dialog). It runs through the normal permission
   layer; the skill tells the user up front that an unattended run needs it pre-allowed.
 - `prune branches` — delete local branches of PRs confirmed `MERGED`.
-- `file follow-ups` — open the follow-ups (the leftovers `ship-issue` reports as left for the user) as new issues.
+- `file follow-ups` — open the follow-ups (only what is still unresolved at the end of a run: the review loops' **Remaining issues** and escalated items the autonomous loops leave for the user; never anything under **Decisions taken**) as new issues.
 - A push instruction is passed through to every `ship-auto` call unchanged (same reminder rule as
   `ship-issue`'s Autonomous push section).
 
@@ -61,13 +61,24 @@ cost is context growth; the skill keeps only a fixed per-issue record (below) an
 keep batches short (it warns above 10 issues, without stopping).
 
 **Process.**
-- *Phase 0 — preflight.* Resolve `<base>` exactly as `ship-issue` Phase 0 step 3. Require a clean
+- *Phase 0 — preflight.* Resolve `<base>` exactly as `ship-issue` Phase 0 step 3. **Batch settings:**
+  read saved settings from the per-repo, untracked file
+  `$(git rev-parse --git-common-dir)/dev-skills/ship-batch.json` (keys `merge`: `none`|`each`,
+  `cleanup`: command string or null); a missing or unparseable file means no saved defaults. Ask one
+  `AskUserQuestion` with two questions: *Merges* (options: no merging; merge each shipped PR once CI
+  passes — the remembered choice listed first and labeled as the saved default) and *Cleanup command*
+  (options: the remembered command if any, labeled saved default; no cleanup command; the user may
+  type a different command as their own answer). Command-line `merge` / `cleanup "<cmd>"` pre-select
+  the matching option instead of the saved value, but the dialog still runs. `merge-pr N` stays
+  argument-only. After the answers, write the chosen values back to the settings file with Write
+  (`mkdir -p` the `dev-skills/` dir first if needed); the answers replace the flags for the rest of
+  the run. Require a clean
   tree (`git status --short`); if dirty, stop — a batch never stashes the user's own WIP. Check disk
   (below); resolve the queue (issue list or label query; an empty queue stops). For each `merge-pr N`,
   `gh pr view N --json state,headRefName,url`; a non-`OPEN` one is recorded and dropped. Print the
   queue, the flags, the cleanup pre-allow note if `cleanup` was given, and the push reminder if no
   push instruction was given. Mint `<body path>` with `` !`mktemp -u "${TMPDIR:-/tmp}/ship-batch-body.XXXXXX"` ``
-  (used only by `file follow-ups`).
+  and `<title path>` with the same pattern (`ship-batch-title.XXXXXX`) (both used only by `file follow-ups`).
 - *Disk check* (Phase 0 and before every issue): `df -Pk .`, read the use% and available KB. Low
   means use ≥ 90% or available < 10 GiB. When low: if `cleanup` was given and not yet run for this
   check, run it once and re-check; if still low (or no `cleanup`), stop the batch with outcome
@@ -84,9 +95,10 @@ keep batches short (it warns above 10 issues, without stopping).
   5. **Ship.** Invoke `dev-skills:ship-auto` via the `Skill` tool with `<issue>` plus any push
      instruction.
   6. **Record**, from `ship-auto`'s final summary: issue, PR URL (or the phase it stopped at and
-     why), `babysit-pr`'s CI outcome, the **Decisions taken** list, and the follow-ups: the items
-     `ship-issue`'s Phase 5 reports as left for the user (remaining issues, `needs user decision`
-     open questions, `requires user judgment` fixes).
+     why), `babysit-pr`'s CI outcome, the **Decisions taken** list, and the follow-ups: only what is
+     still unresolved — the review loops' **Remaining issues** and escalated items the autonomous
+     loops leave for the user. Anything `ship-auto`'s decision pass already resolved into an `AFK:`
+     Decisions line (under **Decisions taken**) is excluded.
      A stopped issue is recorded and the batch moves on. With `merge`, an opened PR joins the merge
      queue.
 - *Merge queue.* Drained before each issue's sync and once after the last issue (after the same clean-tree stash). For each queued PR,
@@ -103,9 +115,10 @@ keep batches short (it warns above 10 issues, without stopping).
   - `prune branches`: for each PR this batch shipped or merged, if `gh pr view <N> --json state,headRefName` is
     `MERGED`, `git branch -D <headRefName>` (squash merges defeat `-d`), after checking out `<base>`.
     Any other state keeps the branch.
-  - `file follow-ups`: for each recorded follow-up, write a body (follow-up text plus "Raised while
-    shipping #<issue> in <PR URL>") to `<body path>` with Write and run
-    `gh issue create --title "<title>" --body-file <body path>`, the title being the item's summary line. Without the flag, follow-ups are
+  - `file follow-ups`: for each recorded follow-up, write the item's summary line to `<title path>`
+    and a body (follow-up text plus "Raised while shipping #<issue> in <PR URL>") to `<body path>`
+    with Write, and run `gh api repos/{owner}/{repo}/issues -F title=@<title path> -F body=@<body path>`
+    (the title never goes on the command line: summaries can contain backticks/`$`). Without the flag, follow-ups are
     only listed.
 - *Phase 3 — report.* One table: issue | PR | CI | merge state (`merged`, `open: <why>`, `—` when
   merging was not requested, `not shipped: <phase/why>`). Below it: each run's **Decisions taken**,
@@ -169,8 +182,8 @@ keep batches short (it warns above 10 issues, without stopping).
   `.claude-plugin/marketplace.json`
 
 ## Trade-offs
-- **(a) main-session `Skill` calls vs. (b) one agent per issue.** (a) keeps every review's parallel
-  verification; (b) bounds context but silently loses fan-out wherever an agent cannot start
+- **(a) main-session `Skill` calls vs. (b) one agent per issue.** (a) adds no extra level of
+  nesting, so stages run where the main session's fan-out is available; (b) bounds context but silently loses fan-out wherever an agent cannot start
   subagents — exactly the degradation the manual run hit. Context growth is visible and bounded by
   batch length; lost verification is not.
 - **Merge through `babysit-pr` vs. a new rebase step.** `babysit-pr` already rebases, resolves
@@ -182,6 +195,7 @@ keep batches short (it warns above 10 issues, without stopping).
   leftovers from a run the batch itself started are set aside and reported.
 
 ## Decisions
+- Launch dialog for merges and cleanup, remembered per repo as defaults and re-acknowledged each launch (user call).
 - Option (a) is the default and only mode; no per-issue-agent mode is offered (issue's proposed
   default; avoids a mode that silently weakens reviews).
 - Disk threshold is fixed (≥ 90% used or < 10 GiB free), not configurable — one less flag.
@@ -208,3 +222,6 @@ order, missed merge, wrong report) is visible in the run's report and the repo, 
    the second branch's base), both local branches deleted, report table shows `merged` for both.
 2. Run `/dev-skills:ship-batch <n1> <n2>` without flags. Expected: two open PRs, merge column `—`,
    no merges, branches kept and listed as leftovers.
+3. Launch `/dev-skills:ship-batch` twice. Expected: the second launch's dialog lists the first
+   launch's answers as defaults, and `$(git rev-parse --git-common-dir)/dev-skills/ship-batch.json`
+   holds them.
