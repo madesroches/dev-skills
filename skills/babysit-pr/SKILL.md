@@ -44,7 +44,7 @@ PR branch onto the latest base (Phase 1 step 3).
 4. Attempt cap: the number of fix attempts, default **3**, overridable in `$ARGUMENTS`
    (e.g. `attempt cap 5`).
 5. Mint a scratch path for commit messages (written to a file and committed with `-F`):
-   !`mktemp -u /tmp/babysit-pr-commit-msg.XXXXXX`
+   !`mktemp -u -t babysit-pr-commit-msg.XXXXXX`
    Use this exact path as `<commit msg path>`.
 
 ### Phase 1: Watch CI
@@ -126,7 +126,8 @@ PR branch onto the latest base (Phase 1 step 3).
    paths), spawn a fresh `Task` agent (`general-purpose`, `model` = `{{coding}}`) with the conflicting
    files, the base branch, and the instruction to read both sides — and the commit being replayed
    (`git show REBASE_HEAD`) and what landed on the base — and edit the files so the result keeps the
-   intent of **both** changes, with no conflict markers left. It must not run `git add`, `git commit`,
+   intent of **both** changes, with no conflict markers left; two entries added under the same
+   changelog heading are both kept (the common case when queued PRs merge). It must not run `git add`, `git commit`,
    or any `git rebase` command; if the right resolution is genuinely ambiguous (the two sides
    contradict each other), it says so instead of guessing. Then the orchestrator checks for leftover
    markers (`git diff --check`), stages the resolved files by explicit path, and runs
