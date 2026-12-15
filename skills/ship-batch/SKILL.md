@@ -41,8 +41,9 @@ that short batches work best.
 ### Phase 0: Preflight
 
 1. Resolve `<base>` exactly as `dev-skills:ship-issue` Phase 0 step 3 does.
-2. **Batch settings.** Read the saved settings from the per-repo, untracked file
-   `$(git rev-parse --path-format=absolute --git-common-dir)/dev-skills/ship-batch.json` (keys
+2. **Batch settings.** First resolve the settings path via Bash (neither Read nor Write expands
+   `$(...)`): `$(git rev-parse --path-format=absolute --git-common-dir)/dev-skills/ship-batch.json`,
+   a per-repo, untracked file. Read the saved settings from that resolved absolute path (keys
    `merge`: `none`|`each`, `cleanup`: command string or null); a missing or unparseable file means
    no saved defaults. Ask one `AskUserQuestion` with two questions:
    - *Merges*: no merging; or merge each shipped PR once CI passes — the remembered choice listed
@@ -54,9 +55,8 @@ that short batches work best.
      cleanup command" (saved as `cleanup: null`); never ask a second time.
 
    Command-line `merge` / `cleanup "<cmd>"` pre-select the matching option instead of the saved
-   value, but the dialog still runs. After the answers, resolve the settings path with that
-   `git rev-parse` call via Bash (Write does not expand `$(...)`) and write the chosen values back
-   with Write; a write under `.git/` may cost a permission approval at launch. The answers replace
+   value, but the dialog still runs. After the answers, write the chosen values back to the
+   resolved path with Write; a write under `.git/` may cost a permission approval at launch. The answers replace
    the flags for the rest of the run.
 3. Require a clean tree (`git status --short`); if dirty, stop — a batch never stashes the user's
    own WIP.
