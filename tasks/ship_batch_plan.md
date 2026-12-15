@@ -84,8 +84,8 @@ keep batches short (it warns above 10 issues, without stopping).
   **low disk**, reporting the numbers. Running the cleanup is recorded in the report.
 - *Phase 1 — per issue*, in order:
   1. **Clean tree.** If the tree is dirty (a previous run left changes), `git stash push -u -m
-     "ship-batch: left after #<prev>"` and record the stash name. This runs before anything that
-     checks out a PR branch or calls `babysit-pr` (which requires a clean tree).
+     "ship-batch: left after #<prev>"` and record the stash name. This runs before every
+     `gh pr checkout`, every `babysit-pr` call (which requires a clean tree), and every sync.
   2. **Merge-queue drain** (only with `merge`/`merge-pr`): see below.
   3. **Disk check.**
   4. **Sync.** `git checkout <base>`,
@@ -104,20 +104,22 @@ keep batches short (it warns above 10 issues, without stopping).
   7. **Continue.** After recording each issue (and after each merge-queue drain), go straight on to
      the next issue or Phase 2 **in the same turn** — a `ship-auto` final summary is a record to keep,
      never a reason to stop or wait.
-- *Merge queue.* Drained before each issue's sync and once after the last issue (after the same clean-tree stash). For each queued PR,
+- *Merge queue.* Drained before each issue's sync and once after the last issue. For each queued PR,
   in order:
-  1. `gh pr checkout <N>`; invoke `dev-skills:babysit-pr` via the `Skill` tool with the PR URL — it
+  1. Clean-tree stash (step 1 above, recorded like the others), then `gh pr checkout <N>`; invoke `dev-skills:babysit-pr` via the `Skill` tool with the PR URL — it
      rebases onto the moved base (its resolver handles conflicts) and waits for CI.
-  2. If babysit's outcome is **green**, re-read `gh pr view <N> --json state,mergeStateStatus`; merge
-     only when `state` is `OPEN` and `mergeStateStatus` is `CLEAN`: `gh pr merge <N> --squash`.
-     Otherwise leave the PR open and record why (babysit outcome or merge state). A PR that did not
+  2. If babysit's outcome is **green**, read `gh pr view <N> --json state,mergeStateStatus`; while
+     `mergeStateStatus` is `UNKNOWN`, re-read it up to 5 times, ~10 s apart. If it then reads
+     `BEHIND`/`DIRTY`, run `babysit-pr` once more and re-check. Merge only when `state` is `OPEN`
+     and `mergeStateStatus` is `CLEAN`: `gh pr merge <N> --squash`. Otherwise leave the PR open and record why (babysit outcome or merge state). A PR that did not
      merge is not retried in a later drain.
   3. Record the merge state. Never `--admin`, never `--auto`, never `--delete-branch` (pruning is
      the opt-in below).
 - *Phase 2 — wrap-up.*
-  - `prune branches`: for each PR this batch shipped or merged, if `gh pr view <N> --json state,headRefName` is
-    `MERGED`, `git branch -D <headRefName>` (squash merges defeat `-d`), after checking out `<base>`.
-    Any other state keeps the branch.
+  - `prune branches`: for each PR this batch shipped or merged, if `gh pr view <N> --json state,headRefName,headRefOid` is
+    `MERGED` and `git rev-parse <headRefName>` equals `headRefOid`, `git branch -D <headRefName>`
+    (squash merges defeat `-d`), after checking out `<base>`. Any other state, or a differing
+    local tip, keeps the branch and lists it as a leftover.
   - `file follow-ups`: for each recorded follow-up, write the item's summary line to `<title path>`
     and a body (follow-up text plus "Raised while shipping #<issue> in <PR URL>") to `<body path>`
     with Write, and run `gh api repos/{owner}/{repo}/issues -F title=@<title path> -F body=@<body path>`
@@ -142,6 +144,8 @@ keep batches short (it warns above 10 issues, without stopping).
    one sentence: if the `Task` tool is unavailable, verify each candidate yourself against the same
    checklist and end the Phase 4 report with the line `Verification ran in-line: no subagents
    available.` This leaves the Phase 4 contract and the loops' `FINAL REPORT` first line untouched.
+   Both loops' reviewer prompts (identical wording) fix the clean report as `FINAL REPORT` +
+   `NO ISSUES`; they say the in-line line follows `NO ISSUES` when it applies.
    Both loop skills (kept mirrored, identical wording) state in their final summary when any
    round's `FINAL REPORT` ended with that line, and `ship-issue`'s Phase 5 summary repeats that
    note.
