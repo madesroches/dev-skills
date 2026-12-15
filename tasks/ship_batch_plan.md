@@ -56,7 +56,7 @@ no tier declaration.
   `ship-issue`'s Autonomous push section).
 
 **How each issue runs.** Option (a) from the issue: `dev-skills:ship-auto` is invoked via the `Skill`
-tool in the main session, one issue after another, so every stage keeps its subagent fan-out. The
+tool in the main session, one issue after another. The
 cost is context growth; the skill keeps only a fixed per-issue record (below) and tells the user to
 keep batches short (it warns above 10 issues, without stopping).
 
@@ -67,8 +67,7 @@ keep batches short (it warns above 10 issues, without stopping).
   `cleanup`: command string or null); a missing or unparseable file means no saved defaults. Ask one
   `AskUserQuestion` with two questions: *Merges* (options: no merging; merge each shipped PR once CI
   passes — the remembered choice listed first and labeled as the saved default) and *Cleanup command*
-  (options: the remembered command if any, labeled saved default; no cleanup command; the user may
-  type a different command as their own answer). Command-line `merge` / `cleanup "<cmd>"` pre-select
+  (options: the remembered or passed command when one exists, labeled saved default; "No cleanup command"; and, when no command is saved or passed, "Enter a command" — its description tells the user to type the command as their own free-text answer — so there are always at least 2 options). Command-line `merge` / `cleanup "<cmd>"` pre-select
   the matching option instead of the saved value, but the dialog still runs. `merge-pr N` stays
   argument-only. After the answers, write the chosen values back to the settings file with Write
   (`mkdir -p` the `dev-skills/` dir first if needed); the answers replace the flags for the rest of
@@ -76,7 +75,7 @@ keep batches short (it warns above 10 issues, without stopping).
   tree (`git status --short`); if dirty, stop — a batch never stashes the user's own WIP. Check disk
   (below); resolve the queue (issue list or label query; an empty queue stops). For each `merge-pr N`,
   `gh pr view N --json state,headRefName,url`; a non-`OPEN` one is recorded and dropped. Print the
-  queue, the flags, the cleanup pre-allow note if `cleanup` was given, and the push reminder if no
+  queue, the flags, the cleanup pre-allow note if a cleanup command was chosen in the batch-settings dialog, and the push reminder if no
   push instruction was given. Mint `<body path>` with `` !`mktemp -u "${TMPDIR:-/tmp}/ship-batch-body.XXXXXX"` ``
   and `<title path>` with the same pattern (`ship-batch-title.XXXXXX`) (both used only by `file follow-ups`).
 - *Disk check* (Phase 0 and before every issue): `df -Pk .`, read the use% and available KB. Low
@@ -194,8 +193,7 @@ keep batches short (it warns above 10 issues, without stopping).
 
 ## Decisions
 - Launch dialog for merges and cleanup, remembered per repo as defaults and re-acknowledged each launch (user call).
-- Option (a) is the default and only mode; no per-issue-agent mode is offered (issue's proposed
-  default; avoids a mode that silently weakens reviews).
+- Option (a) is the default and only mode; no per-issue-agent mode is offered.
 - Disk threshold is fixed (≥ 90% used or < 10 GiB free), not configurable — one less flag.
 - The CHANGELOG keep-both note goes in `babysit-pr`'s resolver only, since `ship-batch` merges only
   through `babysit-pr`.
