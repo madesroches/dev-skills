@@ -67,7 +67,7 @@ keep batches short (it warns above 10 issues, without stopping).
   `cleanup`: command string or null); a missing or unparseable file means no saved defaults. Ask one
   `AskUserQuestion` with two questions: *Merges* (options: no merging; merge each shipped PR once CI
   passes — the remembered choice listed first and labeled as the saved default) and *Cleanup command*
-  (options: the remembered or passed command when one exists, labeled saved default; "No cleanup command"; and, when no command is saved or passed, "Enter a command" — its description tells the user to type the command as their own free-text answer — so there are always at least 2 options). Command-line `merge` / `cleanup "<cmd>"` pre-select
+  (options: the remembered or passed command when one exists, labeled saved default; "No cleanup command"; and, when no command is saved or passed, "Enter a command" — its description tells the user to type the command as their own free-text answer — so there are always at least 2 options). Choosing "Enter a command" without typing a command means "No cleanup command" (saved as `cleanup: null`); the skill never asks a second time. Command-line `merge` / `cleanup "<cmd>"` pre-select
   the matching option instead of the saved value, but the dialog still runs. `merge-pr N` stays
   argument-only. After the answers, write the chosen values back to the settings file with Write; the answers replace the flags for the rest of
   the run. Require a clean
@@ -84,7 +84,7 @@ keep batches short (it warns above 10 issues, without stopping).
 - *Phase 1 — per issue*, in order:
   1. **Clean tree.** If the tree is dirty (a previous run left changes), `git stash push -u -m
      "ship-batch: left after #<prev>"` and record the stash name. This runs before every
-     `gh pr checkout`, every `babysit-pr` call (which requires a clean tree), and every sync.
+     `gh pr checkout`, every `babysit-pr` call (which requires a clean tree), every sync, and the Phase 2 `prune branches` checkout of `<base>`.
   2. **Merge-queue drain** (only with `merge`/`merge-pr`): see below.
   3. **Disk check.**
   4. **Sync.** `git checkout <base>`,
