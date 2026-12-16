@@ -20,7 +20,7 @@ Development workflow skills for Claude Code: PR creation, design planning, and c
 | `/autonomous-branch-review-loop` | `/branch-review-loop` with no round cap, each substantive finding's severity challenged, and trivial issues fixed in the round they appear |
 | `/autonomous-design-review-loop` | `/design-review-loop` with no round cap, each substantive finding's severity challenged, and trivial issues fixed in the round they appear |
 | `/ship-auto` | `/ship-issue` (issue or plan path) for an away-from-keyboard user: never prompts, takes recorded defaults, and reports the decisions it took, then babysits the PR's CI |
-| `/ship-batch` | `/ship-auto` over a queue of issues (or a label), one at a time: syncs the base branch between issues, guards disk space, optionally merges each PR once CI passes, and prints one combined report |
+| `/ship-batch` | `/ship-auto` over a queue of issues (or a label), one at a time (each in its own agent where the harness allows nested agents): syncs the base branch between issues, guards disk space, optionally merges each PR once CI passes, and prints one combined report |
 
 ## Conventions
 

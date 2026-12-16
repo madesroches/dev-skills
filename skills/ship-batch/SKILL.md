@@ -1,8 +1,8 @@
 ---
 name: ship-batch
 description: Run ship-auto over a queue of GitHub issues one at a time, syncing the base branch between them, optionally merging each PR, and report everything at the end
-argument-hint: "<issue ...> | label NAME [— merge] [— merge-pr N ...] [— cleanup \"<cmd>\"] [— prune branches] [— file follow-ups] [— push]"
-allowed-tools: Skill, AskUserQuestion, Bash(git *), Bash(gh *), Bash(df *), Bash(mktemp *), Bash(sleep *), Read, Write
+argument-hint: "<issue ...> | label NAME [— merge] [— merge-pr N ...] [— cleanup \"<cmd>\"] [— prune branches] [— file follow-ups] [— push] [— per-issue agents | — in-session]"
+allowed-tools: Skill, Task, AskUserQuestion, Bash(git *), Bash(gh *), Bash(df *), Bash(mktemp *), Bash(sleep *), Read, Write
 ---
 
 # Ship Batch — A Queue of Issues, One at a Time
@@ -14,10 +14,16 @@ one combined report. All per-issue behavior lives in `ship-auto` and the skills 
 It prompts only at launch (the batch-settings dialog in Phase 0, plus any permission approval for
 saving those settings), and never again during the batch.
 
-Each issue runs by invoking `dev-skills:ship-auto` via the `Skill` tool **in this session**, so the
-stages keep the main session's ability to start subagents. The cost is context growth: keep only the
-fixed per-issue record below, and warn the user (without stopping) when the queue exceeds 10 issues
-that short batches work best.
+Each issue runs in one of two modes, picked at launch (Phase 0 step 4):
+
+- **per-issue agents** — one agent per issue invokes `dev-skills:ship-auto` via the `Skill` tool and
+  returns its final summary, so this session holds only per-issue summaries and earlier issues'
+  research never leaks into later ones. Used only where a subagent can both start subagents and
+  invoke skills.
+- **in-session** — `dev-skills:ship-auto` is invoked via the `Skill` tool **in this session**, so the
+  stages keep the main session's ability to start subagents. The cost is context growth: keep only
+  the fixed per-issue record below, and warn the user (without stopping) when the queue exceeds 10
+  issues that short batches work best.
 
 ## Arguments
 
@@ -31,6 +37,7 @@ that short batches work best.
   it pre-allowed.
 - `prune branches` — delete local branches of PRs confirmed `MERGED`.
 - `file follow-ups` — open the follow-ups (Phase 1 step 6) as new issues.
+- `per-issue agents` / `in-session` — force the mode (Phase 0 step 4); no probe runs.
 - A push instruction is passed through to every `ship-auto` call unchanged. If the invocation
   carries none, remind the user once, up front and without pausing, that the final push may be gated
   by the permission layer and that re-invoking with an explicit push instruction makes the run fully
@@ -60,12 +67,22 @@ that short batches work best.
    the flags for the rest of the run.
 3. Require a clean tree (`git status --short`); if dirty, stop — a batch never stashes the user's
    own WIP.
-4. Run the disk check (below).
-5. Resolve the queue (issue list or label query; an empty queue stops). Skip and report each issue
+4. **Mode.** `per-issue agents` / `in-session` in the arguments force the mode, and no probe runs;
+   `per-issue agents` is honored only when `Task` is available in this session (else in-session). If
+   a forced per-issue agent then cannot run `ship-auto`, the issue is recorded
+   `not shipped: agent failed` per Phase 1 step 5. Otherwise **probe**: start one `Task` agent
+   (`general-purpose`, no `model` override) with the prompt: "Do not do any work. Reply with exactly
+   two lines: `agents: yes` if your own toolset includes a tool that starts subagents (`Task` or
+   `agent`), else `agents: no`; and `skill: yes` if it includes the `Skill` tool, else
+   `skill: no`." The mode is **per-issue agents** only when both read `yes`; any other reply, a
+   failed probe, or `Task` unavailable in this session means **in-session**. The mode is not saved
+   to `ship-batch.json` and adds no dialog question.
+5. Run the disk check (below).
+6. Resolve the queue (issue list or label query; an empty queue stops). Skip and report each issue
    that has an open linked PR (`closedByPullRequestsReferences`, from the label query or
    `gh issue view <n> --json closedByPullRequestsReferences`). For each `merge-pr N`,
    `gh pr view N --json state,headRefName,url`; a non-`OPEN` one is recorded and dropped.
-6. Print the queue, the flags, the cleanup pre-allow note if a cleanup command was chosen in the
+7. Print the mode and why (`probe`/`argument`), the queue, the flags, the cleanup pre-allow note if a cleanup command was chosen in the
    dialog, and the push reminder if no push instruction was given. Mint `<body path>` with
    !`mktemp -u -t ship-batch-body.XXXXXX` and `<title path>` with
    !`mktemp -u -t ship-batch-title.XXXXXX` (both used only by `file follow-ups`).
@@ -86,8 +103,23 @@ outcome **low disk**, reporting the numbers. Record any cleanup run in the repor
 4. **Sync.** `git checkout <base>`, `git fetch origin <base>`, `git merge --ff-only origin/<base>`.
    If the fast-forward fails (local `<base>` diverged), stop the batch — never reset the user's
    `<base>`.
-5. **Ship.** Invoke `dev-skills:ship-auto` via the `Skill` tool with `<issue>` plus any push
-   instruction.
+5. **Ship**, by mode.
+   - **in-session**: invoke `dev-skills:ship-auto` via the `Skill` tool with `<issue>` plus any push
+     instruction.
+   - **per-issue agents**: start one `Task` agent (`general-purpose`, no `model` override, so the
+     chain runs on the session model) per issue, one at a time — wait for it before step 6. Prompt:
+     invoke `dev-skills:ship-auto` via the `Skill` tool with `<issue>` plus any push instruction;
+     the orchestrator has already synced `<base>` and owns merging. While waiting on its own
+     subagents the agent's interim turns send only `WAITING: <stage>`; its final reply begins with
+     the exact first line `SHIP SUMMARY` followed by `ship-auto`'s final summary verbatim. Steps
+     1-4 and the merge queue stay in the orchestrator, because they assume the single shared
+     working tree. Act only on the message beginning `SHIP SUMMARY` (same tolerance as the loops'
+     FINAL REPORT), and start no next-issue step until that message or the agent's completion
+     arrives. If the agent completes without it, record the issue as `not shipped: agent failed`
+     with what it returned and continue; never re-spawn, since a re-run would re-ship onto a
+     partly-used branch.
+
+   Issues run strictly one at a time in both modes.
 6. **Record**, from `ship-auto`'s final summary: issue, PR URL (or the phase it stopped at and why),
    `babysit-pr`'s CI outcome, the **Decisions taken** list, any in-line-verification note
    (`Verification ran in-line: no subagents available.`) in `ship-auto`'s summary, and the
@@ -97,7 +129,9 @@ outcome **low disk**, reporting the numbers. Record any cleanup run in the repor
    batch moves on. With `merge`, an opened PR joins the merge queue.
 7. **Continue.** After recording each issue (and after each merge-queue drain), go straight on to
    the next issue or Phase 2 **in the same turn** — a `ship-auto` final summary is a record to keep,
-   never a reason to stop or wait.
+   never a reason to stop or wait. In per-issue agent mode, waiting for the agent's `SHIP SUMMARY` is
+   not a stop: end the turn while the agent runs (only a short `WAITING: #<issue>` line), and on
+   `SHIP SUMMARY` carry on with step 6 and the next issue in that same turn.
 
 **Merge queue.** Drained before each issue's sync and once after the last issue. For each queued PR,
 in order:
@@ -129,8 +163,10 @@ in order:
 
 ### Phase 3: Report
 
-One table: issue | PR | CI | merge state (`merged`, `open: <why>`, `—` when merging was not
-requested, `not shipped: <phase/why>`). Below it: any in-line-verification notes, by PR; each run's
+First line: the mode used. Then one table: issue | PR | CI | merge state (`merged`, `open: <why>`, `—` when merging was not
+requested, `not shipped: <phase/why>`). In-line-verification notes, by PR, go **above** the table in
+per-issue agent mode (the fan-out degraded after all) and below it in in-session mode. Below the
+table: each run's
 **Decisions taken**, grouped by PR; then leftovers — PRs still open, local branches left behind
 (`git branch` entries for this batch's PRs not pruned), stashes the batch made, follow-ups (with
 issue URLs if filed), cleanup runs, and the stop reason if the batch ended early. The report is also
@@ -138,5 +174,6 @@ emitted when the batch stops early.
 
 ## Notes
 
-- This skill holds no per-issue logic and spawns no agents of its own.
+- This skill holds no per-issue logic; the only agents it starts are the mode probe and, in per-issue
+  agent mode, one agent per issue.
 - It is the only skill in this plugin that merges a PR, and only on `merge`/`merge-pr`.

@@ -2,6 +2,15 @@
 
 All notable changes to the `dev-skills` plugin are documented in this file.
 
+## [1.40.0] - 2026-12-15
+
+`/ship-batch`: per-issue agent mode.
+
+- `ship-batch` picks a mode at launch with a capability probe: one agent per issue (each runs
+  `ship-auto` and returns its summary) where subagents can start subagents and invoke skills, else
+  the in-session mode of 1.39.0. `per-issue agents` / `in-session` arguments override the probe.
+- The report names the mode and lists in-line-verification notes first in per-issue agent mode.
+
 ## [1.39.0] - 2026-12-15
 
 `/ship-batch`: ship a queue of issues one at a time.
