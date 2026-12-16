@@ -82,10 +82,10 @@ Each issue runs in one of two modes, picked at launch (Phase 0 step 4):
    that has an open linked PR (`closedByPullRequestsReferences`, from the label query or
    `gh issue view <n> --json closedByPullRequestsReferences`). For each `merge-pr N`,
    `gh pr view N --json state,headRefName,url`; a non-`OPEN` one is recorded and dropped.
-7. Print the mode and why (`probe`/`argument`), the queue, the flags, the cleanup pre-allow note if a cleanup command was chosen in the
-   dialog, and the push reminder if no push instruction was given. Mint `<body path>` with
-   !`mktemp -u -t ship-batch-body.XXXXXX` and `<title path>` with
-   !`mktemp -u -t ship-batch-title.XXXXXX` (both used only by `file follow-ups`).
+7. Print the mode and why (`probe`/`argument`), the queue, the flags, the cleanup pre-allow note
+   if a cleanup command was chosen in the dialog, and the push reminder if no push instruction
+   was given. Mint `<body path>` with !`mktemp -u -t ship-batch-body.XXXXXX` and `<title path>`
+   with !`mktemp -u -t ship-batch-title.XXXXXX` (both used only by `file follow-ups`).
 
 **Disk check** (Phase 0 and before every issue): `df -Pk .`, read the use% and available KB. Low
 means use ≥ 90% or available < 10 GiB. When low: if a cleanup command was chosen and has not yet run
@@ -163,14 +163,13 @@ in order:
 
 ### Phase 3: Report
 
-First line: the mode used. Then one table: issue | PR | CI | merge state (`merged`, `open: <why>`, `—` when merging was not
-requested, `not shipped: <phase/why>`). In-line-verification notes, by PR, go **above** the table in
-per-issue agent mode (the fan-out degraded after all) and below it in in-session mode. Below the
-table: each run's
-**Decisions taken**, grouped by PR; then leftovers — PRs still open, local branches left behind
-(`git branch` entries for this batch's PRs not pruned), stashes the batch made, follow-ups (with
-issue URLs if filed), cleanup runs, and the stop reason if the batch ended early. The report is also
-emitted when the batch stops early.
+First line: the mode used. Then one table: issue | PR | CI | merge state (`merged`,
+`open: <why>`, `—` when merging was not requested, `not shipped: <phase/why>`). In-line-verification
+notes, by PR, go **above** the table in per-issue agent mode (the fan-out degraded after all) and
+below it in in-session mode. Below the table: each run's **Decisions taken**, grouped by PR; then
+leftovers — PRs still open, local branches left behind (`git branch` entries for this batch's PRs
+not pruned), stashes the batch made, follow-ups (with issue URLs if filed), cleanup runs, and the
+stop reason if the batch ended early. The report is also emitted when the batch stops early.
 
 ## Notes
 
