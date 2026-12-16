@@ -35,7 +35,10 @@ All changes are to `skills/ship-batch/SKILL.md` unless stated.
 - `argument-hint`: add `[— per-issue agents | — in-session]`.
 
 ### Mode selection (new Phase 0 step, after the clean-tree check)
-- Arguments `per-issue agents` / `in-session` force the mode; no probe runs.
+- Arguments `per-issue agents` / `in-session` force the mode; no probe runs. `per-issue agents`
+  is honored only when `Task` is available in the main session (else in-session); if a forced
+  per-issue agent then cannot run `ship-auto`, the issue is recorded `not shipped: agent failed`
+  per Phase 1 step 5.
 - Otherwise **probe**: start one `Task` agent (`general-purpose`, no `model` override) with the
   prompt: "Do not do any work. Reply with exactly two lines: `agents: yes` if your own toolset
   includes a tool that starts subagents (`Task` or `agent`), else `agents: no`; and `skill: yes` if
@@ -112,6 +115,7 @@ no tier declaration; `scripts/validate.py` check 7 needs no change.
   in-line-verification note rather than being prevented.
 
 ## Decisions
+- AFK: per-issue agent mode stays probe-gated (both `agents: yes` and `skill: yes`, else in-session, i.e. 1.39.0 behavior) even though no current harness may pass the probe; per-issue agents never emulate `Skill` by reading SKILL.md files by path, since that breaks `!` injections and `$ARGUMENTS` and `ship-issue` rejects read-as-text composition.
 
 ## Documentation
 README `/ship-batch` row, CLAUDE.md `/ship-batch` bullet, the superseding Decisions line in the
@@ -123,22 +127,12 @@ completed ship-batch plan, CHANGELOG.
 - `scripts/test_validate.py` unchanged; no validate logic changes. The skill body is prompt text
   with no callable logic.
 
-## Open Questions
-- requires user judgment: whether to apply the proposed fix for per-issue agent mode relying on a
-  subagent calling the `Skill` tool (Design › Mode selection / Phase 1 step 5). In Fontaine a
-  `worker` subagent's toolset has no `Skill` tool and in Claude Code subagents cannot nest, so the
-  probe would select in-session everywhere today and the new mode is unreachable. Proposed fix:
-  either have the per-issue agent read ship-auto's SKILL.md (and transitively the chained skills,
-  including `!` injections) by absolute path as the loops do for their reviewer, or keep the mode
-  gated to a harness that gives nesting-capable agents the `Skill` tool and adjust the probe and
-  Manual Verification step 1 accordingly.
-
 ## Manual Verification
 Mode selection and per-issue agents run a real harness and model; a wrong mode is printed at launch
 and in the report, so a failure is visible, not silent.
 1. In a harness whose subagents have both an agent-start tool and `Skill`, run
-   `/dev-skills:ship-batch <n1> <n2>` in a scratch repo (Fontaine qualifies only if the open question
-   about the `Skill` tool is resolved in its favour). Expected: printout says
+   `/dev-skills:ship-batch <n1> <n2>` in a scratch repo (Fontaine `worker` agents lack `Skill`, so
+   Fontaine qualifies only if its probe agent reports `skill: yes`). Expected: printout says
    `per-issue agents (probe)`; each issue appears as its own agent; the report contains two
    summaries and no `Verification ran in-line` note.
 2. In Claude Code, the same command. Expected: `in-session (probe)`, behavior as in 1.39.0.
