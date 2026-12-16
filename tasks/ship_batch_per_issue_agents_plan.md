@@ -8,8 +8,8 @@ transcripts pile into one context, earlier issues' research leaks into later one
 cannot see or stop one issue on its own. Add a **per-issue agent mode**: the batch starts one agent
 per issue that runs `dev-skills:ship-auto` and returns its final summary, so the main session holds
 only per-issue summaries. The mode is picked at launch by a capability probe — per-issue agents only
-where an agent can itself start subagents (Fontaine `worker`/`fork`), today's in-session mode
-everywhere else (Claude Code), so no harness loses the stages' verification fan-out.
+where a subagent can both start subagents and invoke skills, today's in-session mode everywhere
+else, so no harness loses the stages' verification fan-out.
 
 ## Current State
 - `skills/ship-batch/SKILL.md`: intro paragraph ("Each issue runs by invoking `dev-skills:ship-auto`
@@ -83,8 +83,9 @@ no tier declaration; `scripts/validate.py` check 7 needs no change.
 1. `skills/ship-batch/SKILL.md`: frontmatter, intro paragraph (describe both modes), Arguments
    (`per-issue agents` / `in-session`), new Phase 0 mode step + printout, Phase 1 step 5, Phase 3,
    Notes — per Design. Also edit Phase 1 step 7 ("same turn … never a reason to stop or wait"):
-   in per-issue mode, waiting for the agent's `SHIP SUMMARY` is not a stop; carry on from it in the
-   same turn.
+   in per-issue mode, waiting for the agent's `SHIP SUMMARY` is not a stop; the orchestrator ends its
+   turn while the agent runs (only a short `WAITING: #<issue>` line), and on `SHIP SUMMARY` carries
+   on with step 6 and the next issue in that same turn.
 2. `tasks/completed/ship_batch_plan.md` `## Decisions`: add below the option (a) line
    `- 2026-12-15: superseded by issue #34 — per-issue agent mode is the default where a probe shows agents can start subagents; option (a) remains the fallback.`
 3. `README.md:23` row: mention each issue runs in its own agent where the harness allows nested
@@ -107,7 +108,8 @@ no tier declaration; `scripts/validate.py` check 7 needs no change.
 - **Probe asks for both an agent-start tool and `Skill`.** A per-issue agent without `Skill` cannot
   run `ship-auto` at all; checking only nesting would pick a mode that fails on the first issue.
 - **Default per-issue agents where possible.** Context isolation and per-issue control are the
-  issue's point; fan-out is preserved by the probe, so there is no cost to defaulting to it.
+  issue's point; the probe checks one level only, so any deeper fan-out loss shows up as the
+  in-line-verification note rather than being prevented.
 
 ## Decisions
 
@@ -134,7 +136,9 @@ completed ship-batch plan, CHANGELOG.
 ## Manual Verification
 Mode selection and per-issue agents run a real harness and model; a wrong mode is printed at launch
 and in the report, so a failure is visible, not silent.
-1. In Fontaine, run `/dev-skills:ship-batch <n1> <n2>` in a scratch repo. Expected: printout says
+1. In a harness whose subagents have both an agent-start tool and `Skill`, run
+   `/dev-skills:ship-batch <n1> <n2>` in a scratch repo (Fontaine qualifies only if the open question
+   about the `Skill` tool is resolved in its favour). Expected: printout says
    `per-issue agents (probe)`; each issue appears as its own agent; the report contains two
    summaries and no `Verification ran in-line` note.
 2. In Claude Code, the same command. Expected: `in-session (probe)`, behavior as in 1.39.0.
