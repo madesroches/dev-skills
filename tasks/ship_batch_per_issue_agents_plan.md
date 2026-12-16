@@ -44,7 +44,7 @@ All changes are to `skills/ship-batch/SKILL.md` unless stated.
   **in-session**.
 - The mode is not saved to `ship-batch.json` and adds no dialog question: the probe answers it
   every launch, and the argument covers overrides.
-- Phase 0 step 6's printout states the mode and why (`probe`/`argument`). The over-10-issues
+- The Phase 0 printout step states the mode and why (`probe`/`argument`). The over-10-issues
   context warning applies only to in-session mode.
 
 ### Phase 1 step 5 **Ship**, by mode
@@ -52,11 +52,15 @@ All changes are to `skills/ship-batch/SKILL.md` unless stated.
 - **per-issue agents**: start one `Task` agent (`general-purpose`, no `model` override, so the
   per-issue chain runs on the session model as `ship-auto` already expects) per issue, one at a time
   — wait for it to finish before step 6. Prompt: invoke `dev-skills:ship-auto` via the `Skill` tool
-  with `<issue>` plus any push instruction; do not sync the base branch, merge, or touch other
-  branches; return `ship-auto`'s final summary verbatim as the entire reply. Steps 1-4 and the merge
-  queue stay in the orchestrator, because they assume the single shared working tree.
-- If a per-issue agent fails or returns no summary, record the issue as `not shipped: agent failed`
-  with what it returned, and continue (same as any stopped issue).
+  with `<issue>` plus any push instruction; the orchestrator has already synced `<base>` and owns
+  merging. While waiting on its own subagents the agent's interim turns send only
+  `WAITING: <stage>`; its final reply begins with the exact first line `SHIP SUMMARY` followed by
+  `ship-auto`'s final summary verbatim. Steps 1-4 and the merge queue stay in the orchestrator,
+  because they assume the single shared working tree.
+- The orchestrator acts only on the message beginning `SHIP SUMMARY` (same tolerance as the loops'
+  FINAL REPORT) and starts no next-issue step until that message or the agent's completion arrives.
+  If the agent completes without it, record the issue as `not shipped: agent failed` with what it
+  returned and continue; no re-spawn, since a re-run would re-ship onto a partly-used branch.
 
 Issues still run strictly one at a time in both modes; parallel runs would need worktrees and are
 out of scope.
@@ -78,7 +82,9 @@ no tier declaration; `scripts/validate.py` check 7 needs no change.
 ## Implementation Steps
 1. `skills/ship-batch/SKILL.md`: frontmatter, intro paragraph (describe both modes), Arguments
    (`per-issue agents` / `in-session`), new Phase 0 mode step + printout, Phase 1 step 5, Phase 3,
-   Notes — per Design.
+   Notes — per Design. Also edit Phase 1 step 7 ("same turn … never a reason to stop or wait"):
+   in per-issue mode, waiting for the agent's `SHIP SUMMARY` is not a stop; carry on from it in the
+   same turn.
 2. `tasks/completed/ship_batch_plan.md` `## Decisions`: add below the option (a) line
    `- 2026-12-15: superseded by issue #34 — per-issue agent mode is the default where a probe shows agents can start subagents; option (a) remains the fallback.`
 3. `README.md:23` row: mention each issue runs in its own agent where the harness allows nested
@@ -114,6 +120,16 @@ completed ship-batch plan, CHANGELOG.
   qualified `dev-skills:ship-auto` invocations, version ↔ CHANGELOG, and no tier names.
 - `scripts/test_validate.py` unchanged; no validate logic changes. The skill body is prompt text
   with no callable logic.
+
+## Open Questions
+- requires user judgment: whether to apply the proposed fix for per-issue agent mode relying on a
+  subagent calling the `Skill` tool (Design › Mode selection / Phase 1 step 5). In Fontaine a
+  `worker` subagent's toolset has no `Skill` tool and in Claude Code subagents cannot nest, so the
+  probe would select in-session everywhere today and the new mode is unreachable. Proposed fix:
+  either have the per-issue agent read ship-auto's SKILL.md (and transitively the chained skills,
+  including `!` injections) by absolute path as the loops do for their reviewer, or keep the mode
+  gated to a harness that gives nesting-capable agents the `Skill` tool and adjust the probe and
+  Manual Verification step 1 accordingly.
 
 ## Manual Verification
 Mode selection and per-issue agents run a real harness and model; a wrong mode is printed at launch
