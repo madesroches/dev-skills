@@ -205,6 +205,7 @@ keep batches short (it warns above 10 issues, without stopping).
 - AFK: settings file stays under `.git/` (untracked, per repo); its path is resolved via Bash before Write, and saving may cost a permission approval at launch.
 - AFK: queue resolution skips and reports issues that already have an open linked PR, instead of re-shipping them.
 - Option (a) is the default and only mode; no per-issue-agent mode is offered.
+- 2026-12-15: superseded by issue #34 — per-issue agent mode is the default where a probe shows agents can start subagents; option (a) remains the fallback.
 - Disk threshold is fixed (≥ 90% used or < 10 GiB free), not configurable — one less flag.
 - The CHANGELOG keep-both note goes in `babysit-pr`'s resolver only, since `ship-batch` merges only
   through `babysit-pr`.
