@@ -54,6 +54,8 @@ still stops, now before the dialog is asked.
 ### Re-state the authorization before each gated call
 - Merge queue step 2, immediately before `gh pr merge <N> --squash`, print one line:
   `Merging #<N> (opened by this batch for #<issue>): launch answer "<chosen merge option's description>"; CI green, mergeStateStatus CLEAN`.
+  For a `merge-pr N` PR (existing, not opened by this batch):
+  `Merging existing PR #<N> (merge-pr argument): launch answer "<chosen merge option's description>"; CI green, mergeStateStatus CLEAN`.
 - Disk check, immediately before running the cleanup command, print one line:
   `Disk <use>% used, <avail> free (low): running the chosen cleanup "<cmd>" per launch answer`.
 
@@ -72,9 +74,7 @@ command or free space by hand.
    - Phase 0: reorder steps per Design and fix cross-references (`Phase 0 step 4` in the intro and
      Arguments → new step number for mode; "the batch-settings dialog in Phase 0" stays valid).
    - Rewrite the batch-settings step's two question bullets per **Dialog wording**.
-   - Disk check paragraph: add the pre-cleanup line; a denied cleanup is recorded as `cleanup denied
-     by permission layer: <reason>` (never as a run), not retried, and the low-disk stop reason says
-     so with the remedy (pre-allow the command or free space by hand).
+   - Disk check paragraph: add the pre-cleanup line and the denied-cleanup handling (per Design).
    - Merge queue step 2: add the pre-merge line and the denied-merge handling.
    - Phase 3 leftovers: denied merges with the remedy.
 2. `CHANGELOG.md` `## [1.41.0] - 2026-12-18` entry; `.claude-plugin/plugin.json` → `1.41.0`
@@ -106,6 +106,6 @@ validate logic changes; the skill body is prompt text with no callable logic.
 Whether a guardian credits the reworded answers depends on a real harness and model; a denial is
 printed in the report, so a failure is visible, not silent.
 1. In Fontaine `auto` mode, `/dev-skills:ship-batch <n> — merge` in a scratch repo. Expected: the
-   merge option's description lists `#<n>`; before the merge the `Merging #<N>: launch answer …`
+   merge option's description lists `#<n>`; before the merge the `Merging #<N> (opened by this batch for #<n>): launch answer …`
    line prints; the merge goes through, or the report shows `open: merge denied by permission
    layer: <reason>` with the remedy.
