@@ -319,8 +319,8 @@ makes", "no per-skill deviation").
    all of them). Cap source 6 at 10 lines; if entries were cut, end with a pointer to
    the plan's `## Decisions` section, the only place the full record of source 6 lives.
 8. **Never merge.** The chain never merges a PR, enables auto-merge, or approves one; merging
-   happens only when the user asks, and in this plugin only through `ship-batch`'s
-   `merge`/`merge-pr`.
+   happens only when the user asks, and in this plugin only through `ship-batch`,
+   when its launch-dialog Merge option is picked.
 
 ## Plan mode
 
