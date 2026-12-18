@@ -86,8 +86,6 @@ command or free space by hand.
 - `CHANGELOG.md`, `.claude-plugin/plugin.json`
 
 ## Trade-offs
-- **Reorder vs. ask after queue resolution as a separate step.** Same thing in practice; reordering
-  keeps one dialog and keeps "prompts only at launch" true.
 - **Full scope in the description, short label.** `AskUserQuestion` labels are a few words; the
   picked option's description is shown with it, so the target list goes there rather than
   truncating it into the label.
@@ -109,3 +107,12 @@ printed in the report, so a failure is visible, not silent.
    merge option's description lists `#<n>`; before the merge the `Merging #<N> (opened by this batch for #<n>): launch answer …`
    line prints; the merge goes through, or the report shows `open: merge denied by permission
    layer: <reason>` with the remedy.
+
+## Open Questions
+- Should `merge-pr N` PRs be tied to the Merge option? Today `merge-pr` is argument-only and merges
+  regardless, but the plan lists them only in the Merge option's description, and the merge-pr
+  pre-merge line quotes "<chosen merge option's description>", which `No merging` lacks. Choose one:
+  (a) merge-pr PRs merge only when Merge is picked; under `No merging` they are recorded
+  `open: no merging chosen`, and the Arguments bullet, Phase 1 step 2 and Notes in the skill are
+  updated; or (b) keep them argument-only and give `No merging` a description naming the merge-pr
+  PRs it still merges, so the pre-merge line quotes that.
