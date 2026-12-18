@@ -145,7 +145,7 @@ space by hand.
    follow-ups: the entries in `ship-auto`'s **Decisions taken** list that report a finding left
    unfixed or an escalated item. Excluded: `AFK:` lines, `Implementation:` lines, preflight
    defaults, `pr` defaults, and findings a finalize pass closed. A stopped issue is recorded and the
-   batch moves on. With `merge`, an opened PR joins the merge queue.
+   batch moves on. When the Merge option was picked, an opened PR joins the merge queue.
 7. **Continue.** After recording each issue (and after each merge-queue drain), go straight on to
    the next issue or Phase 2 **in the same turn** — a `ship-auto` final summary is a record to keep,
    never a reason to stop or wait. In per-issue agent mode, waiting for the agent's `SHIP SUMMARY` is
