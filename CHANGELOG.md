@@ -2,6 +2,18 @@
 
 All notable changes to the `dev-skills` plugin are documented in this file.
 
+## [1.41.0] - 2026-12-18
+
+`/ship-batch`: launch-dialog wording a permission guardian can credit.
+
+- The dialog now runs after the queue is resolved and names the action, condition and concrete
+  targets of each option (the PRs to squash-merge, the cleanup command and its disk condition);
+  the "saved default" label is replaced by `(same as last run)`. `merge-pr N` pre-selects Merge and
+  merges only when Merge is picked.
+- The orchestrator prints the authorizing answer next to the fact that meets its condition right
+  before each `gh pr merge` and each cleanup run.
+- A merge or cleanup the permission layer denies is reported as such, with the user's remedy.
+
 ## [1.40.0] - 2026-12-15
 
 `/ship-batch`: per-issue agent mode.
