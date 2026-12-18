@@ -193,7 +193,7 @@ First line: the mode used. Then one table: issue | PR | CI | merge state (`merge
 notes, by PR, go **above** the table in per-issue agent mode (the fan-out degraded after all) and
 below it in in-session mode. Below the table: each run's **Decisions taken**, grouped by PR; then
 leftovers — PRs still open (a PR whose merge was denied by the permission layer is listed with the
-remedy: merge it by hand, or re-run naming the PRs in a message), local branches left behind (`git branch` entries for this batch's PRs
+remedy: merge it by hand, or name the PR to merge in a message to the agent so the permission layer credits it), local branches left behind (`git branch` entries for this batch's PRs
 not pruned), stashes the batch made, follow-ups (with issue URLs if filed), cleanup runs, and the
 stop reason if the batch ended early. The report is also emitted when the batch stops early.
 

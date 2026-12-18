@@ -63,8 +63,8 @@ still stops, now before the dialog is asked.
 ### Denied merge / denied cleanup
 If `gh pr merge` is denied by the permission layer, leave the PR open, record merge state
 `open: merge denied by permission layer: <denial reason>` (not as a babysit outcome), do not retry,
-and list it in the Phase 3 leftovers with the remedy: merge it by hand, or re-run naming the PRs
-in a message.
+and list it in the Phase 3 leftovers with the remedy: merge it by hand, or name the PR to merge
+in a message to the agent so the permission layer credits it.
 
 If the cleanup command is denied, record `cleanup denied by permission layer: <reason>` (never as a
 cleanup run), do not retry, and make the low-disk stop reason say so, with the remedy: pre-allow the
