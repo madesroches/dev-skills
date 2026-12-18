@@ -53,22 +53,28 @@ still stops, now before the dialog is asked.
 
 ### Re-state the authorization before each gated call
 - Merge queue step 2, immediately before `gh pr merge <N> --squash`, print one line:
-  `Merging #<N>: launch answer "<chosen merge option's description>"; CI green, mergeStateStatus CLEAN`.
+  `Merging #<N> (opened by this batch for #<issue>): launch answer "<chosen merge option's description>"; CI green, mergeStateStatus CLEAN`.
 - Disk check, immediately before running the cleanup command, print one line:
   `Disk <use>% used, <avail> free (low): running the chosen cleanup "<cmd>" per launch answer`.
 
-### Denied merge
+### Denied merge / denied cleanup
 If `gh pr merge` is denied by the permission layer, leave the PR open, record merge state
 `open: merge denied by permission layer: <denial reason>` (not as a babysit outcome), do not retry,
 and list it in the Phase 3 leftovers with the remedy: merge it by hand, or re-run naming the PRs
 in a message.
+
+If the cleanup command is denied, record `cleanup denied by permission layer: <reason>` (never as a
+cleanup run), do not retry, and make the low-disk stop reason say so, with the remedy: pre-allow the
+command or free space by hand.
 
 ## Implementation Steps
 1. `skills/ship-batch/SKILL.md`:
    - Phase 0: reorder steps per Design and fix cross-references (`Phase 0 step 4` in the intro and
      Arguments → new step number for mode; "the batch-settings dialog in Phase 0" stays valid).
    - Rewrite the batch-settings step's two question bullets per **Dialog wording**.
-   - Disk check paragraph: add the pre-cleanup line.
+   - Disk check paragraph: add the pre-cleanup line; a denied cleanup is recorded as `cleanup denied
+     by permission layer: <reason>` (never as a run), not retried, and the low-disk stop reason says
+     so with the remedy (pre-allow the command or free space by hand).
    - Merge queue step 2: add the pre-merge line and the denied-merge handling.
    - Phase 3 leftovers: denied merges with the remedy.
 2. `CHANGELOG.md` `## [1.41.0] - 2026-12-18` entry; `.claude-plugin/plugin.json` → `1.41.0`
