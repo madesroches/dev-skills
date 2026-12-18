@@ -42,7 +42,8 @@ still stops, now before the dialog is asked.
     existing PR #N) once each one's CI is green and it reads OPEN and CLEAN; no other PR`. The
     issue list is the resolved queue; the `plus existing PR …` clause lists the surviving
     `merge-pr N` entries and is omitted when there are none.
-  - `No merging`.
+  - `No merging`: nothing is merged, `merge-pr N` PRs included — each is recorded
+    `open: no merging chosen`. `merge-pr N`, like `merge`, pre-selects the Merge option.
 - *Cleanup command* options: the remembered or passed command, labelled with the command and
   described as `Run "<cmd>" when the disk check reads ≥ 90% used or < 10 GiB free, at most once per
   check`; `No cleanup command`; and the existing `Enter a command` option (its description also
@@ -74,6 +75,9 @@ command or free space by hand.
    - Phase 0: reorder steps per Design and fix cross-references (`Phase 0 step 4` in the intro and
      Arguments → new step number for mode; "the batch-settings dialog in Phase 0" stays valid).
    - Rewrite the batch-settings step's two question bullets per **Dialog wording**.
+   - Tie `merge-pr N` to the Merge option: Arguments bullet (pre-selects Merge; merges only when
+     Merge is picked, else recorded `open: no merging chosen`), Phase 1 step 2 (drain only when
+     Merge was picked), and the Notes line ("only when the Merge option is picked").
    - Disk check paragraph: add the pre-cleanup line and the denied-cleanup handling (per Design).
    - Merge queue step 2: add the pre-merge line and the denied-merge handling.
    - Phase 3 leftovers: denied merges with the remedy.
@@ -91,6 +95,7 @@ command or free space by hand.
   truncating it into the label.
 
 ## Decisions
+- AFK: `merge-pr N` PRs merge only when the launch dialog's Merge option (whose description names them) is picked; under `No merging` they are recorded `open: no merging chosen` — a gated merge never runs without a picked answer naming that PR (open question, option (a)).
 
 ## Documentation
 CHANGELOG only. README and CLAUDE.md describe `ship-batch` at a level the wording change doesn't
@@ -107,12 +112,3 @@ printed in the report, so a failure is visible, not silent.
    merge option's description lists `#<n>`; before the merge the `Merging #<N> (opened by this batch for #<n>): launch answer …`
    line prints; the merge goes through, or the report shows `open: merge denied by permission
    layer: <reason>` with the remedy.
-
-## Open Questions
-- Should `merge-pr N` PRs be tied to the Merge option? Today `merge-pr` is argument-only and merges
-  regardless, but the plan lists them only in the Merge option's description, and the merge-pr
-  pre-merge line quotes "<chosen merge option's description>", which `No merging` lacks. Choose one:
-  (a) merge-pr PRs merge only when Merge is picked; under `No merging` they are recorded
-  `open: no merging chosen`, and the Arguments bullet, Phase 1 step 2 and Notes in the skill are
-  updated; or (b) keep them argument-only and give `No merging` a description naming the merge-pr
-  PRs it still merges, so the pre-merge line quotes that.
